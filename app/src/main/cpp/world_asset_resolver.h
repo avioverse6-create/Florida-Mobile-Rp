@@ -3,6 +3,7 @@
 #include "asset_catalog.h"
 #include "world_database.h"
 #include "world_streamer.h"
+#include "model_cache.h"
 
 #include <cstddef>
 #include <vector>
@@ -32,6 +33,11 @@ public:
     std::vector<PlacementAsset> visibleAssets(
         const WorldStreamer& streamer, float cameraX, float cameraY,
         float maxDistance = 0.0F, std::size_t maxPlacements = 0U) const;
+    std::size_t requestVisibleModels(const WorldStreamer& streamer,
+                                     float cameraX, float cameraY,
+                                     assets::ModelCache& cache,
+                                     float maxDistance = 0.0F,
+                                     std::size_t maxPlacements = 0U) const;
     const std::vector<PlacementAsset>& allAssets() const { return assets_; }
     const WorldAssetReport& report() const { return report_; }
 
