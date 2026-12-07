@@ -14,6 +14,8 @@ struct PlayerState {
     float y = 0.0F;
     float z = 0.0F;
     float heading = 0.0F;
+    float moveInputX = 0.0F;
+    float moveInputY = 0.0F;
     float health = 100.0F;
     float armor = 0.0F;
     bool onFoot = true;
