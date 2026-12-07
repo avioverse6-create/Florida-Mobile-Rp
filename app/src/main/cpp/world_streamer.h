@@ -18,7 +18,8 @@ class WorldStreamer {
 public:
     explicit WorldStreamer(float regionSize = 300.0F, int radius = 2);
     void rebuild(const std::vector<ObjectPlacement>& placements);
-    std::vector<std::size_t> visiblePlacements(float cameraX, float cameraY) const;
+    std::vector<std::size_t> visiblePlacements(float cameraX, float cameraY,
+                                               float maxDistance = 0.0F) const;
     std::size_t regionCount() const { return regions_.size(); }
 
 private:
