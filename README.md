@@ -15,6 +15,7 @@ The repository contains an Android application shell and the first native gamepl
 - RenderWare chunk-tree reader with nested-container parsing and malformed-file checks.
 - DFF decoder foundations for frame lists, geometry, UV0, triangle material indices and common material texture metadata.
 - CPU mesh preparation with parent-frame transform composition, inverse-transpose normal handling, generated normals and per-material index ranges.
+- DFF-to-TXD material resolver with case-insensitive texture/mask-name matching and explicit missing-texture diagnostics.
 - GLES3 indexed mesh resource with validated buffer uploads and per-material draw submission (caller supplies resolved texture IDs and tints).
 - GLES3 RGBA texture upload resource with dimension/byte-count checks and mipmap generation.
 - Preliminary TXD, COL, IDE/IPL, IMG catalog and world-streaming foundations.
