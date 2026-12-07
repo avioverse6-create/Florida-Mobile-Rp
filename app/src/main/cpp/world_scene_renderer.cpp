@@ -109,6 +109,22 @@ SceneRenderStats WorldSceneRenderer::render(
         if(index>=placements.size())continue;
         const auto& placement=placements[index];
         if(placement.modelId<0||!placement.interior.empty())continue;
+        const float dx=placement.x-player.x,dy=placement.y-player.y;
+        const float distanceSquared=dx*dx+dy*dy;
+        if(placement.isLod&&placement.lodParentIndex>=0&&
+           static_cast<std::size_t>(placement.lodParentIndex)<placements.size()) {
+            const auto& parent=placements[static_cast<std::size_t>(placement.lodParentIndex)];
+            const auto* definition=database.findModel(parent.modelId);
+            const float switchDistance=definition&&definition->drawDistance>0
+                ?std::clamp(static_cast<float>(definition->drawDistance),90.0F,500.0F):260.0F;
+            if(distanceSquared<switchDistance*switchDistance)continue;
+        }
+        if(placement.lodPlacementIndex>=0) {
+            const auto* definition=database.findModel(placement.modelId);
+            const float switchDistance=definition&&definition->drawDistance>0
+                ?std::clamp(static_cast<float>(definition->drawDistance),90.0F,500.0F):260.0F;
+            if(distanceSquared>=switchDistance*switchDistance)continue;
+        }
         const Mat4 mvp=multiply(viewProjection,placementMatrix(placement));
         ++stats.visiblePlacements;
         if(gpuCache.draw(static_cast<std::uint64_t>(placement.modelId),mvp))
