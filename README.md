@@ -54,7 +54,7 @@ Do not start APK/debug/release builds until the requested game systems and requi
 3. Obtain and validate the San Andreas world placement database plus matching model, texture, collision and animation files.
 4. Stage legally obtained San Andreas IMG/IDE/IPL files with `tools/import_sa_world_data.py`, validate first rendered map regions, then implement byte-based GPU memory budgets and mobile texture residency.
 5. Import the requested WMOTR1 pedestrian model and validate its skeleton and IFP animation clips.
-6. Connect movement input to character locomotion, turning, jumping, combat and vehicle interactions.
+6. Connect movement input to character locomotion, turning, jumping and combat. Vehicle gameplay remains deferred.
 7. Integrate the character renderer and validate camera/world transforms in the Android GL frame loop.
 8. Validate the 144-tile radar atlas orientation and TXD decoder against original files; replace the weapon placeholder and tune the Definitive-inspired HUD.
 9. Add player interactions and RP systems; the initial spawn is now Unity Station.
