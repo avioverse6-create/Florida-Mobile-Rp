@@ -2,6 +2,7 @@ package com.floridamobilerp
 
 import android.app.Activity
 import android.content.Context
+import android.content.res.AssetManager
 import android.opengl.GLSurfaceView
 import android.os.Bundle
 import android.view.MotionEvent
@@ -74,14 +75,14 @@ private class GameSurfaceView(context: Context) : GLSurfaceView(context) {
     init {
         setEGLContextClientVersion(3)
         preserveEGLContextOnPause = true
-        setRenderer(GameRenderer())
+        setRenderer(GameRenderer(context.assets))
         renderMode = RENDERMODE_CONTINUOUSLY
     }
 }
 
-private class GameRenderer : GLSurfaceView.Renderer {
+private class GameRenderer(private val assets: AssetManager) : GLSurfaceView.Renderer {
     override fun onSurfaceCreated(gl: GL10?, config: EGLConfig?) {
-        nativeOnSurfaceCreated()
+        nativeOnSurfaceCreated(assets)
     }
 
     override fun onSurfaceChanged(gl: GL10?, width: Int, height: Int) {
@@ -92,7 +93,7 @@ private class GameRenderer : GLSurfaceView.Renderer {
         nativeOnDrawFrame()
     }
 
-    private external fun nativeOnSurfaceCreated()
+    private external fun nativeOnSurfaceCreated(assets: AssetManager)
     private external fun nativeOnSurfaceChanged(width: Int, height: Int)
     private external fun nativeOnDrawFrame()
 }
