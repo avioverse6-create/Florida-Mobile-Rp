@@ -25,6 +25,7 @@ The repository contains an Android application shell and the first native gamepl
 - Combined GLES model resource that uploads indexed geometry and each referenced TXD texture, builds material-indexed GPU bindings, and keeps geometry drawable when an individual texture is unsupported.
 - Render-thread GPU model cache with a per-frame upload budget and bounded LRU residency.
 - Exterior world scene submission path with perspective/view transforms, IPL quaternion placement transforms, distance/placement budgets and model-cache draw submission.
+- APK asset manifest loader for IMG/IDE/IPL files, with background native startup and no external-storage scanning.
 - Preliminary TXD, COL, IDE/IPL, IMG catalog and world-streaming foundations.
 - World-coordinate-to-radar projection math.
 
@@ -39,7 +40,7 @@ Do not start APK/debug/release builds until the requested game systems and requi
 1. Validate DFF/TXD parsing against real San Andreas files and add binary fixtures/tests.
 2. Validate DFF material-to-TXD bindings against original dictionaries and implement alpha/blend modes.
 3. Obtain and validate the San Andreas world placement database plus matching model, texture, collision and animation files.
-4. Load packaged world/archive data and connect scene submission to the Android frame loop; implement byte-based memory budgets, LOD selection and mobile texture residency.
+4. Add legally obtained San Andreas IMG/IDE/IPL files to the APK manifest, validate first rendered map regions, then implement byte-based memory budgets, LOD selection and mobile texture residency.
 5. Import the requested WMOTR1 pedestrian model and validate its skeleton and IFP animation clips.
 6. Connect movement input to character locomotion, turning, jumping, combat and vehicle interactions.
 7. Integrate the camera, world renderer, character renderer and scene submission into the Android GL frame loop.
