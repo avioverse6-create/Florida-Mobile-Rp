@@ -24,6 +24,13 @@ void GameState::setAction(Action action, bool pressed) {
     actionMask_ = pressed ? (actionMask_ | mask) : (actionMask_ & ~mask);
 }
 
+void GameState::setMoveVector(float x, float y) {
+    const float magnitude=std::sqrt(x*x+y*y);
+    if(magnitude>1.0F) { x/=magnitude; y/=magnitude; }
+    moveX_=x;
+    moveY_=y;
+}
+
 bool GameState::isActionActive(Action action) const {
     return (actionMask_ & bit(action)) != 0U;
 }
@@ -36,17 +43,17 @@ void GameState::addMoney(std::int32_t amount) {
 
 void GameState::update(float deltaSeconds) {
     const float dt = std::clamp(deltaSeconds, 0.0F, 0.05F);
-    const float turn = (isActionActive(Action::MoveRight) ? 1.0F : 0.0F)
-                     - (isActionActive(Action::MoveLeft) ? 1.0F : 0.0F);
-    player_.heading = std::fmod(player_.heading + turn * kTurnSpeed * dt + 360.0F, 360.0F);
-
-    const float forward = (isActionActive(Action::MoveForward) ? 1.0F : 0.0F)
-                        - (isActionActive(Action::MoveBackward) ? 1.0F : 0.0F);
-    if (std::abs(forward) > 0.001F) {
-        const float speed = isActionActive(Action::Sprint) ? kSprintSpeed : kWalkSpeed;
-        const float radians = player_.heading * kPi / 180.0F;
-        player_.x += std::sin(radians) * forward * speed * dt;
-        player_.y += std::cos(radians) * forward * speed * dt;
+    const float magnitude=std::clamp(std::sqrt(moveX_*moveX_+moveY_*moveY_),0.0F,1.0F);
+    if(magnitude>0.08F) {
+        const float targetHeading=std::atan2(moveX_,moveY_)*180.0F/kPi;
+        float headingDelta=std::fmod(targetHeading-player_.heading+540.0F,360.0F)-180.0F;
+        const float maxTurn=kTurnSpeed*dt;
+        headingDelta=std::clamp(headingDelta,-maxTurn,maxTurn);
+        player_.heading=std::fmod(player_.heading+headingDelta+360.0F,360.0F);
+        const float speed=isActionActive(Action::Sprint)?kSprintSpeed:kWalkSpeed;
+        const float radians=player_.heading*kPi/180.0F;
+        player_.x+=std::sin(radians)*magnitude*speed*dt;
+        player_.y+=std::cos(radians)*magnitude*speed*dt;
     }
 
     // Jump is edge-triggered: holding the touch button cannot auto-hop on landing.
