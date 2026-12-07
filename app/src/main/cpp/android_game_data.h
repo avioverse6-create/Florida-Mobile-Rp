@@ -6,6 +6,8 @@
 #include <android/asset_manager.h>
 
 #include <cstddef>
+#include <cstdint>
+#include <span>
 #include <string>
 #include <vector>
 
@@ -32,12 +34,18 @@ public:
     const world::WorldDatabase& database() const { return database_; }
     const world::WorldStreamer& streamer() const { return streamer_; }
     const world::WorldAssetResolver& resolver() const { return resolver_; }
+    std::span<const std::byte> radarAtlasRgba() const { return radarAtlasRgba_; }
+    std::uint32_t radarAtlasWidth() const { return radarAtlasWidth_; }
+    std::uint32_t radarAtlasHeight() const { return radarAtlasHeight_; }
 
 private:
     assets::ArchiveStore archives_;
     world::WorldDatabase database_;
     world::WorldStreamer streamer_;
     world::WorldAssetResolver resolver_;
+    std::vector<std::byte> radarAtlasRgba_;
+    std::uint32_t radarAtlasWidth_ = 0;
+    std::uint32_t radarAtlasHeight_ = 0;
     bool ready_ = false;
 };
 
