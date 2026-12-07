@@ -21,7 +21,7 @@ The native asset layer contains defensive binary readers and early conversion/re
 - WorldAssetResolver can prefetch visible placements into ModelCache, using the model ID as the shared cache key so repeated placements do not decode duplicate copies.
 - IDE/IPL parsing, placement resolution and spatial visibility selection provide CPU-side world-loading foundations.
 
-These components are not yet a complete GTA asset pipeline. The TXD decoder has unverified native-header assumptions; automatic material-name to TXD lookup is not connected; alpha/blend states and additional UV sets are incomplete; COL coverage is preliminary; IFP animation parsing and real game-file validation are outstanding.
+These components are not yet a complete GTA asset pipeline. The TXD decoder has unverified native-header assumptions; material-name resolution and basic GPU texture binding exist but need fixture validation; alpha/blend states and additional UV sets are incomplete; COL coverage is preliminary; IFP animation parsing and real game-file validation are outstanding.
 
 ## Next importer milestones
 
