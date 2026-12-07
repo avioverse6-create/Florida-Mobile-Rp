@@ -45,7 +45,7 @@ bool number(const std::string& value, float& out) {
 bool parsePlacement(const std::vector<std::string>& f, std::string_view interior,
                     ObjectPlacement& p) {
     // IPL inst: id, model, interior, xyz, quaternion xyzw, lod index.
-    if (f.size() < 11U || !integer(f[0], p.modelId)) return false;
+    if (f.size() < 11U || !integer(f[1], p.modelId)) return false;
     p.interior = interior.empty() ? f[2] : std::string(interior);
     if (!number(f[3], p.x) || !number(f[4], p.y) || !number(f[5], p.z) ||
         !number(f[6], p.rotationX) || !number(f[7], p.rotationY) ||
