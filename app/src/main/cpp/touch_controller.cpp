@@ -9,14 +9,14 @@ constexpr unsigned kActionCount=static_cast<unsigned>(Action::None);
 constexpr float kStickCenterX=0.17F;
 constexpr float kStickCenterY=0.78F;
 constexpr float kStickRadius=0.14F;
-constexpr float kButtonRadius=0.135F;
+constexpr float kButtonRadius=0.075F;
 }
 
 void TouchController::setViewport(int width,int height) {
     if(width>0&&height>0) aspect_=static_cast<float>(width)/static_cast<float>(height);
 }
 
-Action TouchController::actionAt(float x,float y) {
+Action TouchController::actionAt(float x,float y) const {
     struct Target { float x,y; Action action; };
     constexpr Target targets[]={
         {0.90F,0.68F,Action::Fire},
@@ -27,9 +27,10 @@ Action TouchController::actionAt(float x,float y) {
         {0.90F,0.88F,Action::Sprint}
     };
     for(const auto& target:targets) {
-        const float dx=(x-target.x);
+        const float dx=(x-target.x)*aspect_;
         const float dy=(y-target.y);
-        if(dx*dx+dy*dy<=kButtonRadius*kButtonRadius)return target.action;
+        const float radius=kButtonRadius*std::min(1.0F,aspect_);
+        if(dx*dx+dy*dy<=radius*radius)return target.action;
     }
     return Action::None;
 }
@@ -51,10 +52,11 @@ void TouchController::syncActions(GameState& state) const {
 void TouchController::syncJoystick(GameState& state) const {
     for(const auto& pointer:pointers_) {
         if(pointer.active&&pointer.joystick) {
+            const float radius=kStickRadius*std::min(1.0F,aspect_);
             const float dx=(pointer.x-kStickCenterX)*aspect_;
             const float dy=kStickCenterY-pointer.y;
-            float x=dx/kStickRadius;
-            float y=dy/kStickRadius;
+            float x=dx/radius;
+            float y=dy/radius;
             const float magnitude=std::sqrt(x*x+y*y);
             if(magnitude>1.0F){x/=magnitude;y/=magnitude;}
             const float deadZone=0.10F;
@@ -90,12 +92,13 @@ void TouchController::pointerDown(int pointerId,float x,float y,GameState& state
         if(!pointer.active) {
             pointer.id=pointerId;
             pointer.active=true;
+            const float radius=kStickRadius*std::min(1.0F,aspect_);
             const float dx=(x-kStickCenterX)*aspect_;
             const float dy=y-kStickCenterY;
             bool stickAlreadyHeld=false;
             for(const auto& other:pointers_)
                 if(other.active&&other.joystick)stickAlreadyHeld=true;
-            pointer.joystick=!stickAlreadyHeld&&dx*dx+dy*dy<=0.20F*0.20F;
+            pointer.joystick=!stickAlreadyHeld&&dx*dx+dy*dy<=radius*radius*2.25F;
             updatePointer(pointer,x,y,state);
             return;
         }
