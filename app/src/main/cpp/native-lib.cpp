@@ -45,7 +45,7 @@ Java_com_floridamobilerp_GameRenderer_nativeOnSurfaceCreated(
     // GLES resources belong to the previous context and must be released
     // while this context is current before the cache is recreated.
     if(g_gpuCache)g_gpuCache->reset();
-    else g_gpuCache=std::make_unique<florida::render::GlesModelCache>(96);
+    else g_gpuCache=std::make_unique<florida::render::GlesModelCache>(192);
     g_hudRenderer.reset();
 
     if(!g_gameData) {
@@ -59,7 +59,7 @@ Java_com_floridamobilerp_GameRenderer_nativeOnSurfaceCreated(
             try {
                 if(data->load(manager,report,&error)) {
                     g_modelCache=std::make_unique<florida::assets::ModelCache>(
-                        data->archives(),2,128);
+                        data->archives(),2,256);
                     __android_log_print(ANDROID_LOG_INFO,kLogTag,
                         "Packaged game data loaded: %zu IMG, %zu IDE, %zu IPL, %zu placements",
                         report.archivesLoaded,report.ideFilesParsed,report.iplFilesParsed,
@@ -120,7 +120,7 @@ Java_com_floridamobilerp_GameRenderer_nativeOnDrawFrame(JNIEnv*, jobject) {
        g_surfaceWidth>0&&g_surfaceHeight>0) {
         g_sceneRenderer.render(g_gameData->database(),g_gameData->streamer(),
             g_gameData->resolver(),*g_modelCache,*g_gpuCache,camera,player,
-            g_surfaceWidth,g_surfaceHeight,2,1500);
+            g_surfaceWidth,g_surfaceHeight,2,12000);
     }
     if(g_gameData&&g_gameData->ready()&&g_hudRenderer.setRadarAtlas(
         g_gameData->radarAtlasWidth(),g_gameData->radarAtlasHeight(),
