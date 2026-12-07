@@ -26,7 +26,8 @@ bool ArchiveStore::addArchive(std::string archiveName,std::vector<std::byte> byt
         return false;
     }
     auto stored=std::make_unique<StoredArchive>();
-    stored->bytes=std::move(bytes);
+    stored->ownedBytes=std::move(bytes);
+    stored->bytes=stored->ownedBytes;
     if(!stored->index.open(stored->bytes,error)) {
         ++report_.rejectedArchives;
         report_.warnings.push_back("Rejected archive "+archiveName+
@@ -46,13 +47,47 @@ bool ArchiveStore::addArchive(std::string archiveName,std::vector<std::byte> byt
     return true;
 }
 
+bool ArchiveStore::addArchiveView(std::string archiveName,
+    std::span<const std::byte> bytes,std::shared_ptr<void> backingOwner,
+    ArchiveStoreReport* report,std::string* error) {
+    const auto key=normalize(archiveName);
+    if(key.empty()||!backingOwner||bytes.empty()) {
+        if(error)*error="Mapped archive name, owner, or data is empty";
+        return false;
+    }
+    if(archives_.find(key)!=archives_.end()) {
+        if(error)*error="Archive name is already registered";
+        return false;
+    }
+    auto stored=std::make_unique<StoredArchive>();
+    stored->externalOwner=std::move(backingOwner);
+    stored->bytes=bytes;
+    if(!stored->index.open(stored->bytes,error)) {
+        ++report_.rejectedArchives;
+        report_.warnings.push_back("Rejected archive "+archiveName+
+            (error&&!error->empty()?": "+*error:std::string{}));
+        if(report)*report=report_;
+        return false;
+    }
+    const auto before=catalog_.indexedFileCount();
+    catalog_.indexArchive(archiveName,stored->index);
+    const auto after=catalog_.indexedFileCount();
+    const auto indexed=after-before;
+    report_.duplicateNames+=stored->index.entries().size()-indexed;
+    report_.filesIndexed+=indexed;
+    archives_.emplace(key,std::move(stored));
+    ++report_.archivesOpened;
+    if(report)*report=report_;
+    return true;
+}
+
 std::span<const std::byte> ArchiveStore::read(const AssetLocation& location) const {
     const auto found=archives_.find(normalize(location.archiveName));
     if(found==archives_.end())return {};
-    const auto& bytes=found->second->bytes;
+    const auto bytes=found->second->bytes;
     if(location.offsetBytes>bytes.size()||
        location.sizeBytes>bytes.size()-location.offsetBytes)return {};
-    return std::span<const std::byte>(bytes).subspan(
+    return bytes.subspan(
         static_cast<std::size_t>(location.offsetBytes),
         static_cast<std::size_t>(location.sizeBytes));
 }
