@@ -63,3 +63,8 @@ The CPU-side spatial streamer caches placement coordinates, supports radial visi
 ## World-to-asset resolution layer
 
 Added `world_asset_resolver.h/.cpp` to connect parsed IPL placements with IDE model definitions and the IMG-backed asset catalog. It creates a per-placement asset plan, reports missing model definitions and missing DFF/TXD pairs, and can return asset plans for the currently visible placement indices supplied by the spatial streamer. This is a CPU-side integration layer only; archive IO, decoded mesh/texture upload, materials, and draw calls are not connected to the Android frame loop yet. No real San Andreas asset set has been imported or validated.
+
+
+## DFF CPU mesh preparation
+
+Added `dff_mesh_builder.h/.cpp`. It converts decoded DFF atomics/geometries into indexed CPU mesh buffers, applies the referenced frame transform to positions and normals, records per-atomic index ranges, skips invalid atomic references with warnings, and generates normals for vertices that lack source normals. This is preparation data only: it is not yet uploaded to OpenGL ES, and material/texture binding, hierarchy evaluation, real model fixture validation, and world draw calls remain outstanding.
