@@ -1,5 +1,7 @@
 #include "world_asset_resolver.h"
 
+#include <utility>
+
 namespace florida::world {
 
 WorldAssetReport WorldAssetResolver::rebuild(
