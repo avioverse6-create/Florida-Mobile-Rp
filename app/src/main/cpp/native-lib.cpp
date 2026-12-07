@@ -1,9 +1,7 @@
 #include <GLES3/gl3.h>
 #include <jni.h>
 #include <android/log.h>
-
 #include <chrono>
-
 #include "game_state.h"
 #include "touch_controller.h"
 
@@ -23,7 +21,7 @@ Java_com_floridamobilerp_GameRenderer_nativeOnSurfaceCreated(JNIEnv*, jobject) {
     glEnable(GL_DEPTH_TEST);
     g_previousFrame = std::chrono::steady_clock::now();
     __android_log_print(ANDROID_LOG_INFO, kLogTag,
-                        "Native gameplay state initialized; starting cash: $%d",
+                        "Gameplay state initialized; starting cash: $%d",
                         g_gameState.hud().money);
 }
 
@@ -38,9 +36,9 @@ Java_com_floridamobilerp_GameRenderer_nativeOnSurfaceChanged(
 extern "C" JNIEXPORT void JNICALL
 Java_com_floridamobilerp_GameRenderer_nativeOnDrawFrame(JNIEnv*, jobject) {
     const auto now = std::chrono::steady_clock::now();
-    const float deltaSeconds = std::chrono::duration<float>(now - g_previousFrame).count();
+    const float dt = std::chrono::duration<float>(now - g_previousFrame).count();
     g_previousFrame = now;
-    g_gameState.update(deltaSeconds);
+    g_gameState.update(dt);
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 }
 
@@ -50,25 +48,15 @@ Java_com_floridamobilerp_MainActivity_nativeTouch(
     if (g_surfaceWidth <= 0 || g_surfaceHeight <= 0) return;
     const float nx = x / static_cast<float>(g_surfaceWidth);
     const float ny = y / static_cast<float>(g_surfaceHeight);
-
-    // Android MotionEvent: DOWN=0, UP=1, MOVE=2, CANCEL=3,
-    // POINTER_DOWN=5, POINTER_UP=6.
     switch (action) {
-        case 0:
-        case 5:
-            g_touchController.pointerDown(pointerId, nx, ny, g_gameState);
-            break;
-        case 1:
-        case 6:
-            g_touchController.pointerUp(pointerId, g_gameState);
-            break;
+        case 0: case 5:
+            g_touchController.pointerDown(pointerId, nx, ny, g_gameState); break;
+        case 1: case 6:
+            g_touchController.pointerUp(pointerId, g_gameState); break;
         case 2:
-            g_touchController.pointerMove(pointerId, nx, ny, g_gameState);
-            break;
+            g_touchController.pointerMove(pointerId, nx, ny, g_gameState); break;
         case 3:
-            g_touchController.cancelAll(g_gameState);
-            break;
-        default:
-            break;
+            g_touchController.cancelAll(g_gameState); break;
+        default: break;
     }
 }
