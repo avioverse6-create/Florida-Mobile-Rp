@@ -13,7 +13,7 @@ The repository contains an Android application shell and the first native gamepl
 - Screen-space GLES3 HUD renderer: circular radar frame/grid and player heading marker, animated $4,000 counter, in-game clock, health/armor bars, weapon placeholder, visible touch-button and movement-pad overlays.
 - Multi-pointer action aggregation so lifting one finger does not cancel an action still held by another; visible touch zones are aligned with the first-pass movement/action mapper.
 - Defensive IMG VER1/VER2 archive directory reader with bounds-checked entry access.
-- Owning in-memory archive store that indexes multiple IMG files, retains backing bytes, and serves checked DFF/TXD entry spans.
+- Archive store that indexes multiple IMG files and serves checked DFF/TXD spans; Android packages uncompressed IMG assets and memory-maps them read-only so the OS can page model data on demand.
 - CPU-side model asset loader that reads resolved DFF/TXD entries, decodes geometry and texture dictionaries, resolves material names, and builds indexed render meshes.
 - Thread-safe background model cache with deduplicated requests, bounded worker queue, retryable failures, LRU eviction and completion reporting.
 - Visible-world prefetch bridge that queues each nearby model ID once for background import; world visibility supports placement budgets and rejects invalid coordinates.
@@ -41,7 +41,7 @@ Do not start APK/debug/release builds until the requested game systems and requi
 1. Validate DFF/TXD parsing against real San Andreas files and add binary fixtures/tests.
 2. Validate DFF material-to-TXD bindings against original dictionaries and implement alpha/blend modes.
 3. Obtain and validate the San Andreas world placement database plus matching model, texture, collision and animation files.
-4. Add legally obtained San Andreas IMG/IDE/IPL files to the APK manifest, validate first rendered map regions, then implement byte-based memory budgets, LOD selection and mobile texture residency.
+4. Add legally obtained San Andreas IMG/IDE/IPL files to the APK manifest, validate first rendered map regions, then implement byte-based GPU memory budgets, LOD selection and mobile texture residency.
 5. Import the requested WMOTR1 pedestrian model and validate its skeleton and IFP animation clips.
 6. Connect movement input to character locomotion, turning, jumping, combat and vehicle interactions.
 7. Integrate the character renderer and validate camera/world transforms in the Android GL frame loop.
