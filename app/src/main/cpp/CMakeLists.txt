@@ -14,6 +14,8 @@ add_library(florida_native SHARED
     material_resolver.cpp
     gles_mesh.cpp
     gles_texture.cpp
+    gles_model.cpp
+    gles_model_cache.cpp
     txd_decoder.cpp
     col_decoder.cpp
     world_database.cpp
