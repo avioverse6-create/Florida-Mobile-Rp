@@ -3,6 +3,7 @@
 #include "gles_model.h"
 #include "model_cache.h"
 
+#include <array>
 #include <cstddef>
 #include <deque>
 #include <cstdint>
