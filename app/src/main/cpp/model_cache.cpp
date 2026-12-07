@@ -18,10 +18,17 @@ ModelCache::~ModelCache() { shutdown(); }
 
 bool ModelCache::request(std::uint64_t modelKey,const ModelAssetPair& files) {
     std::lock_guard lock(mutex_);
-    if(stopping_||entries_.find(modelKey)!=entries_.end())return false;
-    if(!files.hasGeometry)return false;
-    entries_.emplace(modelKey,Entry{});
-    entries_[modelKey].lastUse=++useCounter_;
+    if(stopping_||jobs_.size()>=1024U||!files.hasGeometry)return false;
+    auto found=entries_.find(modelKey);
+    if(found!=entries_.end()) {
+        if(found->second.state!=ModelCacheState::Failed)return false;
+        found->second=Entry{};
+        found->second.lastUse=++useCounter_;
+    } else {
+        auto [insertedIt,inserted]=entries_.emplace(modelKey,Entry{});
+        if(!inserted)return false;
+        insertedIt->second.lastUse=++useCounter_;
+    }
     jobs_.push_back({modelKey,files});
     wake_.notify_one();
     return true;
@@ -83,9 +90,18 @@ void ModelCache::workerLoop() {
         auto model=std::make_shared<LoadedModel>();
         ModelLoadReport report;
         std::string error;
-        const bool ok=loader.load(job.files,archives_,*model,report,&error);
-        if(ok&&!report.meshBuilt&&error.empty())
-            error="Model decoded but contains no drawable mesh";
+        bool ok=false;
+        try {
+            ok=loader.load(job.files,archives_,*model,report,&error);
+            if(ok&&!report.meshBuilt) {
+                ok=false;
+                error="Model decoded but contains no drawable mesh";
+            }
+        } catch(const std::exception& exception) {
+            error=std::string("Model worker exception: ")+exception.what();
+        } catch(...) {
+            error="Unknown exception while importing model";
+        }
 
         std::lock_guard lock(mutex_);
         const auto found=entries_.find(job.key);
