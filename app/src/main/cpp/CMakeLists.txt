@@ -11,6 +11,7 @@ add_library(florida_native SHARED
     rw_inspector.cpp
     world_database.cpp
     world_streamer.cpp
+    asset_catalog.cpp
 )
 
 target_compile_features(florida_native PRIVATE cxx_std_20)
