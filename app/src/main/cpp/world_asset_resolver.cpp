@@ -49,4 +49,16 @@ std::vector<PlacementAsset> WorldAssetResolver::visibleAssets(
     return visible;
 }
 
+std::size_t WorldAssetResolver::requestVisibleModels(
+    const WorldStreamer& streamer,float cameraX,float cameraY,
+    assets::ModelCache& cache,float maxDistance,std::size_t maxPlacements) const {
+    const auto visible=visibleAssets(streamer,cameraX,cameraY,maxDistance,maxPlacements);
+    std::size_t queued=0;
+    for(const auto& item:visible) {
+        if(!item.hasDefinition||!item.files.hasGeometry||item.modelId<0)continue;
+        if(cache.request(static_cast<std::uint64_t>(item.modelId),item.files))++queued;
+    }
+    return queued;
+}
+
 } // namespace florida::world
