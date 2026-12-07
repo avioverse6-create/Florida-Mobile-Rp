@@ -20,8 +20,7 @@ The repository contains an Android application shell and the first native gamepl
 - Player state, health and armor fields, analog 360-degree joystick movement, edge-triggered jump physics, sprint speed, and a close third-person follow-camera with three distance presets.
 - Starting cash of $4,000 with a timed counter-animation in the HUD data model.
 - Multi-pointer Android touch forwarding, overlapping-finger-safe action aggregation, a floating analog joystick, and contextual aim/fire/punch/camera/jump/sprint buttons.
-- Screen-space GLES3 HUD renderer inspired by the Definitive Edition mobile layout: compact cash/clock/health/armor panel, weapon-slot placeholder, circular radar, floating analog stick and icon-based action buttons. The radar can assemble the 144 original `radar00`–`radar143` TXD tiles into a rotating 12×12 map atlas.
-- Multi-pointer action aggregation so lifting one finger does not cancel an action still held by another; visible touch zones are aligned with the first-pass movement/action mapper.
+- Screen-space GLES3 HUD renderer inspired by the Definitive Edition mobile layout: compact cash/clock/health/armor panel, weapon-slot placeholder, circular radar, floating analog stick and icon-based action buttons. When supplied, the 144 `radar00`–`radar143` TXD tiles are assembled into a rotating 12×12 radar atlas.
 - Defensive IMG VER1/VER2 archive directory reader with bounds-checked entry access.
 - Archive store that indexes multiple IMG files and serves checked DFF/TXD spans; Android packages uncompressed IMG assets and memory-maps them read-only so the OS can page model data on demand.
 - CPU-side model asset loader that reads resolved DFF/TXD entries, decodes geometry and texture dictionaries, resolves material names, and builds indexed render meshes.
@@ -36,11 +35,13 @@ The repository contains an Android application shell and the first native gamepl
 - Combined GLES model resource that uploads indexed geometry and each referenced TXD texture, builds material-indexed GPU bindings, and keeps geometry drawable when an individual texture is unsupported.
 - Render-thread GPU model cache with a per-frame upload budget and bounded LRU residency.
 - Exterior world scene submission path with perspective/view transforms, IPL quaternion placement transforms, distance/placement budgets and model-cache draw submission.
-- APK asset manifest loader that recursively discovers packaged IMG/IDE/IPL files under `florida/data/game/`, including binary streamed IPL placements inside IMG archives; background native startup and no external-storage scanning.
+- APK asset manifest loader for explicit IMG/IDE/IPL/radar-TXD paths, background native startup and no external-storage scanning; binary streamed IPL placements inside IMG archives are parsed as well as text IPL files.
+- LOD-link resolution between high-detail and far-distance placements, with distance-based switching in the scene renderer.
+- Unity Station spawn in Los Santos at X 1752.6039, Y -1894.1559, Z 13.5574, heading 270°.
 - Preliminary TXD, COL, IDE/IPL, IMG catalog and world-streaming foundations.
 - World-coordinate-to-radar projection math.
 
-**The game is not yet playable or complete.** The JNI frame loop now calls the world scene renderer when valid APK data is loaded, but the committed manifest scans `florida/data/game/`, but that folder is empty and contains no San Andreas archives or map files, so the app still has no world to render. The WMOTR1 player model and skeletal animations are not implemented. The HUD is now drawn by GLES3, but its radar is still a procedural frame/grid rather than the real San Andreas map, the weapon symbol is a placeholder, and attack/aim/fire/vehicle actions are not connected to a character or vehicle runtime yet. Movement, sprint, jump and camera-distance controls update native gameplay state, but there is no rendered player model yet.
+**The game is not yet playable or complete.** The JNI frame loop now calls the world scene renderer when valid APK data is loaded, but the committed manifest is empty and `florida/data/game/` contains only `.gitkeep`; no San Andreas archives or map files are included, so the app still has no 3D world to render. The WMOTR1 player model and skeletal animations are not implemented. The HUD is a Definitive-inspired layout, not a pixel-identical recreation; the weapon symbol remains a placeholder. The radar displays the actual tiled San Andreas map only when its 144 TXD tiles are supplied; without them it falls back to a plain dark field. Aim/fire/punch actions are not yet connected to a rendered character. Movement, sprint, jump and camera-distance controls update native gameplay state, but there is no rendered player model yet.
 
 ## Build policy
 
@@ -51,12 +52,12 @@ Do not start APK/debug/release builds until the requested game systems and requi
 1. Validate DFF/TXD parsing against real San Andreas files and add binary fixtures/tests.
 2. Validate DFF material-to-TXD bindings against original dictionaries and implement alpha/blend modes.
 3. Obtain and validate the San Andreas world placement database plus matching model, texture, collision and animation files.
-4. Add legally obtained San Andreas IMG/IDE/IPL files to the APK manifest, validate first rendered map regions, then implement byte-based GPU memory budgets, LOD selection and mobile texture residency.
+4. Stage legally obtained San Andreas IMG/IDE/IPL files with `tools/import_sa_world_data.py`, validate first rendered map regions, then implement byte-based GPU memory budgets and mobile texture residency.
 5. Import the requested WMOTR1 pedestrian model and validate its skeleton and IFP animation clips.
 6. Connect movement input to character locomotion, turning, jumping, combat and vehicle interactions.
 7. Integrate the character renderer and validate camera/world transforms in the Android GL frame loop.
-8. Replace the procedural radar grid and placeholder weapon symbol with validated world-map/weapon artwork; tune the current GLES3 HUD and touch layout.
-9. Add the railway-station spawn, player interactions and RP systems.
+8. Validate the 144-tile radar atlas orientation and TXD decoder against original files; replace the weapon placeholder and tune the Definitive-inspired HUD.
+9. Add player interactions and RP systems; the initial spawn is now Unity Station.
 10. Profile and optimize the complete game across Android devices.
 11. Only after completion, run the first full build and fix all build/runtime issues.
 
