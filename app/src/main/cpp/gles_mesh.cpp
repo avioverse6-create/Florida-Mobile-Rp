@@ -12,7 +12,7 @@ GLuint compileShader(GLenum type,const char* source,std::string* error) {
     GLint ok=GL_FALSE; glGetShaderiv(shader,GL_COMPILE_STATUS,&ok);
     if(ok==GL_TRUE)return shader;
     GLint length=0; glGetShaderiv(shader,GL_INFO_LOG_LENGTH,&length);
-    std::string log(static_cast<std::size_t>(length>1?length:1),'\\0');
+    std::string log(static_cast<std::size_t>(length>1?length:1),'\0');
     glGetShaderInfoLog(shader,length,nullptr,log.data());
     if(error)*error="Shader compilation failed: "+log;
     glDeleteShader(shader); return 0;
@@ -50,7 +50,7 @@ void main(){
     GLint ok=GL_FALSE;glGetProgramiv(program,GL_LINK_STATUS,&ok);
     if(ok==GL_TRUE)return program;
     GLint length=0;glGetProgramiv(program,GL_INFO_LOG_LENGTH,&length);
-    std::string log(static_cast<std::size_t>(length>1?length:1),'\\0');
+    std::string log(static_cast<std::size_t>(length>1?length:1),'\0');
     glGetProgramInfoLog(program,length,nullptr,log.data());
     if(error)*error="Shader link failed: "+log;
     glDeleteProgram(program);return 0;
