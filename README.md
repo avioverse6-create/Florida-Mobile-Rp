@@ -2,15 +2,15 @@
 
 Android-first mobile open-world RP project. Native game/rendering code is C++20 with OpenGL ES 3.0; the Android application shell is Kotlin + Gradle + CMake.
 
-## Current development status
+## Importing owned San Andreas world data\n\nThe repository intentionally contains no copyrighted GTA files. To stage data from a legally owned PC copy for APK packaging, run `python tools/import_sa_world_data.py --source \\\"/path/to/GTA San Andreas\\\"`. The importer copies IMG/IDE/IPL/TXD files into `app/src/main/assets/florida/data/game/`; the Android loader discovers them automatically. This local staging directory is git-ignored.\n\n## Current development status
 
 The repository contains an Android application shell and the first native gameplay and asset systems:
 - Kotlin landscape/immersive activity and OpenGL ES 3.0 surface.
 - C++20 JNI library and native frame-update loop.
-- Player state, health and armor fields, heading-based turn/forward movement, edge-triggered jump physics, sprint speed, and a close third-person follow-camera with three distance presets.
+- Player state, health and armor fields, analog 360-degree joystick movement, edge-triggered jump physics, sprint speed, and a close third-person follow-camera with three distance presets.
 - Starting cash of $4,000 with a timed counter-animation in the HUD data model.
-- Multi-pointer Android touch forwarding, overlapping-finger-safe action aggregation, a visible movement pad, and first-pass attack/aim/fire/camera/vehicle touch zones.
-- Screen-space GLES3 HUD renderer: circular radar frame/grid and player heading marker, animated $4,000 counter, in-game clock, health/armor bars, weapon placeholder, visible touch-button and movement-pad overlays.
+- Multi-pointer Android touch forwarding, overlapping-finger-safe action aggregation, a floating analog joystick, and contextual aim/fire/punch/camera/jump/sprint buttons.
+- Screen-space GLES3 HUD renderer inspired by the Definitive Edition mobile layout: compact cash/clock/health/armor panel, weapon-slot placeholder, circular radar, floating analog stick and icon-based action buttons. The radar can assemble the 144 original `radar00`–`radar143` TXD tiles into a rotating 12×12 map atlas.
 - Multi-pointer action aggregation so lifting one finger does not cancel an action still held by another; visible touch zones are aligned with the first-pass movement/action mapper.
 - Defensive IMG VER1/VER2 archive directory reader with bounds-checked entry access.
 - Archive store that indexes multiple IMG files and serves checked DFF/TXD spans; Android packages uncompressed IMG assets and memory-maps them read-only so the OS can page model data on demand.
