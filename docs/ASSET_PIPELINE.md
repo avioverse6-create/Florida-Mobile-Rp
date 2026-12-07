@@ -4,7 +4,7 @@
 
 The native asset layer contains defensive binary readers and early conversion/rendering stages:
 
-- ImgArchive reads GTA IMG directory entries for VER1 and VER2, validates offsets and sizes against the supplied archive buffer, and exposes bounded byte spans for individual files.
+- ImgArchive reads GTA IMG directory entries for VER1 and VER2, validates offsets and sizes against the supplied archive buffer, and exposes bounded byte spans for individual files. ArchiveStore can enumerate embedded `.ipl` entries without copying them.
 - RwChunkReader walks RenderWare chunk headers, records chunk type/version/payload ranges, recognizes common container chunks, and rejects truncated or out-of-range data.
 - DffDecoder extracts common clump frame lists, geometry positions/normals, the first UV set, triangle material indices, diffuse material colors, and texture/mask names.
 - DffMeshBuilder composes parent frame transforms, transforms normals using the inverse-transpose basis when invertible, generates missing normals, and groups triangle indices into contiguous per-material ranges.
@@ -18,7 +18,7 @@ The native asset layer contains defensive binary readers and early conversion/re
 - ArchiveStore owns backing storage for registered IMG archives and exposes bounds-checked entry views; Android's APK loader prefers read-only mmap for uncompressed IMG assets, while the general vector-backed registration path remains available. AssetCatalog indexes the archives.
 - ModelAssetLoader joins the catalog, DFF/TXD decoders, MaterialResolver and DffMeshBuilder into one worker-thread CPU import operation.
 - ModelCache runs bounded worker threads, deduplicates model-ID requests, stores completed CPU models with LRU eviction, exposes completion notifications, and permits retry after failure. The archive store must remain immutable and alive while workers run.
-- WorldAssetResolver can prefetch visible placements into ModelCache, using the model ID as the shared cache key so repeated placements do not decode duplicate copies.
+- WorldAssetResolver can prefetch visible placements into ModelCache, using the model ID as the shared cache key so repeated placements do not decode duplicate copies. WorldDatabase now parses both text IPL `inst` sections and the 40-byte `bnry` binary-IPL instance records found in streamed IMG entries.
 - AndroidGameData reads an APK-packaged manifest and loads listed IMG/IDE/IPL assets without scanning external storage; uncompressed IMG entries are opened through AAsset file descriptors and memory-mapped read-only, avoiding a second full archive copy in the native heap. IDE/IPL text is read into bounded buffers. It builds the world database, spatial streamer and placement resolver. Native startup performs this load on a background thread.
 - WorldSceneRenderer requests nearby placement models, uploads completed CPU models to GLES within a per-frame budget and submits exterior placements.
 - HudRenderer draws a GLES3 screen-space overlay after the world pass: circular radar frame/grid and heading marker, animated cash counter, game clock, health/armor bars, weapon placeholder, movement pad and action-button rings. TouchController aggregates all active pointers before updating action state, preventing one pointer-up from releasing another finger's held action. GameState supports heading-based turning, forward/reverse locomotion, sprinting, edge-triggered jump physics, and camera follow-distance cycling; combat and vehicle runtime behavior are not connected yet.
@@ -34,7 +34,7 @@ These components are not yet a complete GTA asset pipeline. The TXD decoder has 
 5. Expand COL support across collision format versions and validate broad-phase bounds.
 6. Parse IFP animation hierarchy and keyframes; validate WMOTR1 skeleton compatibility.
 7. Extend IDE/IPL parsing to all record types and connect it to asset catalog and region streamer.
-8. Supply the actual legally obtained San Andreas IMG/IDE/IPL data in the APK manifest and validate the first rendered world; the JNI frame loop and background packaged-data loader are now connected.
+8. Supply the actual legally obtained San Andreas IMG/IDE/IPL data in APK assets and validate the first rendered world; the loader now recognizes binary streaming IPLs inside IMG archives as well as text IPL files.
 9. Add byte-based GPU residency budgets, texture streaming and LOD selection; validate placement quaternion conventions against known world objects.
 
 ## Safety and robustness requirements
