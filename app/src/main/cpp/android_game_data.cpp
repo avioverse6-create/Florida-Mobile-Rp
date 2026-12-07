@@ -7,6 +7,10 @@
 #include <limits>
 #include <sstream>
 #include <string_view>
+#include <memory>
+#include <sys/mman.h>
+#include <sys/types.h>
+#include <unistd.h>
 #include <utility>
 
 namespace florida::platform {
@@ -52,6 +56,66 @@ bool readAsset(AAssetManager* manager,const std::string& path,
     return true;
 }
 
+struct MappedAsset {
+    void* address = MAP_FAILED;
+    std::size_t mappedLength = 0;
+    std::span<const std::byte> bytes{};
+
+    ~MappedAsset() {
+        if(address!=MAP_FAILED&&mappedLength>0) munmap(address,mappedLength);
+    }
+};
+
+std::shared_ptr<MappedAsset> mapUncompressedAsset(AAssetManager* manager,
+    const std::string& path,std::uint64_t limit,std::string* error) {
+    AAsset* asset=AAssetManager_open(manager,path.c_str(),AASSET_MODE_RANDOM);
+    if(!asset) {
+        if(error)*error="APK asset not found: "+path;
+        return {};
+    }
+    off64_t start=0,length=0;
+    const int fd=AAsset_openFileDescriptor64(asset,&start,&length);
+    AAsset_close(asset);
+    if(fd<0) {
+        if(error)*error="Asset is compressed or cannot be memory-mapped: "+path;
+        return {};
+    }
+    if(start<0||length<=0||static_cast<std::uint64_t>(length)>limit||
+       static_cast<std::uint64_t>(length)>std::numeric_limits<std::size_t>::max()) {
+        close(fd);
+        if(error)*error="Mapped APK asset exceeds allowed size: "+path;
+        return {};
+    }
+    const long pageSize=sysconf(_SC_PAGE_SIZE);
+    if(pageSize<=0) {
+        close(fd);
+        if(error)*error="Unable to determine memory page size";
+        return {};
+    }
+    const off64_t alignedStart=start-(start%pageSize);
+    const std::size_t delta=static_cast<std::size_t>(start-alignedStart);
+    const std::size_t payloadLength=static_cast<std::size_t>(length);
+    if(payloadLength>std::numeric_limits<std::size_t>::max()-delta) {
+        close(fd);
+        if(error)*error="Mapped asset length overflow: "+path;
+        return {};
+    }
+    const std::size_t mappedLength=delta+payloadLength;
+    void* address=mmap(nullptr,mappedLength,PROT_READ,MAP_PRIVATE,fd,
+                       static_cast<off_t>(alignedStart));
+    close(fd);
+    if(address==MAP_FAILED) {
+        if(error)*error="mmap failed for APK asset: "+path;
+        return {};
+    }
+    auto mapped=std::make_shared<MappedAsset>();
+    mapped->address=address;
+    mapped->mappedLength=mappedLength;
+    mapped->bytes=std::span<const std::byte>(
+        static_cast<const std::byte*>(address)+delta,payloadLength);
+    return mapped;
+}
+
 std::string asText(const std::vector<std::byte>& bytes) {
     if(bytes.empty())return {};
     return std::string(reinterpret_cast<const char*>(bytes.data()),bytes.size());
@@ -89,8 +153,17 @@ bool AndroidGameData::load(AAssetManager* manager,GameDataLoadReport& report,
     }
 
     for(const auto& path:archives) {
-        std::vector<std::byte> bytes;
         std::string assetError;
+        auto mapped=mapUncompressedAsset(manager,path,kMaxArchiveBytes,&assetError);
+        if(mapped) {
+            if(!archives_.addArchiveView(path,mapped->bytes,mapped,nullptr,&assetError))
+                report.warnings.push_back("IMG rejected: "+path+": "+assetError);
+            else ++report.archivesLoaded;
+            continue;
+        }
+        // Keep compatibility with compressed assets, but prefer uncompressed
+        // APK entries so large IMG archives can be paged by the OS on demand.
+        std::vector<std::byte> bytes;
         if(!readAsset(manager,path,kMaxArchiveBytes,bytes,&assetError)) {
             report.warnings.push_back(assetError);
             continue;
