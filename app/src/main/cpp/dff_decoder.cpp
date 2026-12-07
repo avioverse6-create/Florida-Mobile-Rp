@@ -4,6 +4,7 @@
 #include <cmath>
 #include <cstring>
 #include <limits>
+#include <utility>
 
 namespace florida::assets {
 namespace {
@@ -161,8 +162,8 @@ bool decodeGeometry(const RwChunk& chunk, std::span<const std::byte> bytes,
     }
     std::size_t cursor = 16U;
     const bool prelight = (flags & 0x08U) != 0U;
-    const std::uint32_t uvSets = (flags & 0x00FFU) != 0U
-        ? (flags & 0x00FFU) : ((flags & 0x04U) != 0U ? 1U : 0U);
+    const std::uint32_t uvSets = (flags & 0x80U) != 0U
+        ? 2U : ((flags & 0x04U) != 0U ? 1U : 0U);
     const std::uint64_t uvBytes = static_cast<std::uint64_t>(uvSets) * vertexCount * 8U;
     const std::uint64_t prelightBytes = prelight ? static_cast<std::uint64_t>(vertexCount) * 4U : 0U;
     const std::uint64_t triangleBytes = static_cast<std::uint64_t>(triangleCount) * 8U;
