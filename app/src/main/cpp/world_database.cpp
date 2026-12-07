@@ -52,6 +52,7 @@ bool parsePlacement(const std::vector<std::string>& f, std::string_view interior
     if (!number(f[3], p.x) || !number(f[4], p.y) || !number(f[5], p.z) ||
         !number(f[6], p.rotationX) || !number(f[7], p.rotationY) ||
         !number(f[8], p.rotationZ) || !number(f[9], p.rotationW)) return false;
+    if(f.size()>10U&&!integer(f[10],p.lodIndex))return false;
     return true;
 }
 }
@@ -99,11 +100,12 @@ bool WorldDatabase::parseIde(std::string_view text, std::string_view source,
 }
 
 bool WorldDatabase::parseIpl(std::string_view text, std::string_view interior,
-                             WorldParseReport& report) {
+                             WorldParseReport& report,std::string_view source) {
     std::istringstream input{std::string(text)};
     std::string line;
     std::string section;
     std::size_t added = 0;
+    std::int32_t instanceIndex=0;
     while (std::getline(input, line)) {
         line = trim(std::move(line));
         if (line.empty() || line[0] == '#') continue;
@@ -115,11 +117,14 @@ bool WorldDatabase::parseIpl(std::string_view text, std::string_view interior,
         }
         if (section != "inst") continue;
         const auto f = fields(line);
+        const std::int32_t currentIndex=instanceIndex++;
         ObjectPlacement placement;
         if (!parsePlacement(f, interior, placement)) {
             ++report.skippedLines;
             continue;
         }
+        placement.sourceFile=std::string(source);
+        placement.sourceIndex=currentIndex;
         placements_.push_back(std::move(placement));
         ++added;
     }
@@ -170,6 +175,9 @@ bool WorldDatabase::parseBinaryIpl(std::span<const std::byte> bytes,
         }
         ObjectPlacement p;
         p.modelId=modelId;
+        p.sourceFile=std::string(source);
+        p.sourceIndex=static_cast<std::int32_t>(i);
+        p.lodIndex=lod;
         if(interior!=0)p.interior=std::to_string(interior);
         p.x=values[0];p.y=values[1];p.z=values[2];
         p.rotationX=values[3];p.rotationY=values[4];
@@ -180,6 +188,28 @@ bool WorldDatabase::parseBinaryIpl(std::span<const std::byte> bytes,
     }
     report.placements+=added;
     return added>0U;
+}
+
+
+void WorldDatabase::resolveLodLinks() {
+    std::unordered_map<std::string,std::size_t> bySourceIndex;
+    bySourceIndex.reserve(placements_.size());
+    for(std::size_t i=0;i<placements_.size();++i) {
+        const auto& p=placements_[i];
+        if(p.sourceFile.empty()||p.sourceIndex<0)continue;
+        bySourceIndex[p.sourceFile+"#"+std::to_string(p.sourceIndex)]=i;
+    }
+    for(std::size_t i=0;i<placements_.size();++i) {
+        auto& parent=placements_[i];
+        if(parent.lodIndex<0||parent.sourceFile.empty())continue;
+        const auto found=bySourceIndex.find(
+            parent.sourceFile+"#"+std::to_string(parent.lodIndex));
+        if(found==bySourceIndex.end()||found->second==i)continue;
+        parent.lodPlacementIndex=static_cast<std::int32_t>(found->second);
+        auto& lod=placements_[found->second];
+        lod.isLod=true;
+        lod.lodParentIndex=static_cast<std::int32_t>(i);
+    }
 }
 
 const ModelDefinition* WorldDatabase::findModel(std::int32_t id) const {
