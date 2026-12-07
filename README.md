@@ -78,3 +78,8 @@ Added `gles_mesh.h/.cpp`. The `GlesMesh` resource uploads prepared indexed CPU m
 ## OpenGL ES texture resource layer
 
 Added `gles_texture.h/.cpp`. `GlesTexture` accepts decoded RGBA top-mip data from the TXD decoder, validates dimensions and byte counts against the active device's maximum texture size, uploads RGBA8 data, generates mipmaps, and provides texture-unit binding. GPU objects must be reset while the GLES context is current. This is a standalone upload resource: TXD parsing still has unvalidated platform-specific assumptions, the mesh shader does not yet sample textures, and material-name matching/texture dictionaries are not connected to world draws. No build or CI workflow was run.
+
+
+## DFF material and UV metadata
+
+Extended the DFF decoder to retain the first texture-coordinate set per vertex, read the RenderWare textured/textured2 UV-set flags, and parse material-list entries including RGBA diffuse color plus texture/mask names. The mesh builder now carries UVs into GPU vertex buffers, and the GLES mesh shader can sample one explicitly supplied texture for a draw. This is still an intermediate material path: per-triangle material grouping, automatic TXD name lookup, per-material texture binding, alpha/blend modes, second UV sets, and real-file validation are not complete. The TXD D3D9 native-header assumptions also remain unverified against game archives. No build or CI workflow was run.
