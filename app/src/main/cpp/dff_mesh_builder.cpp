@@ -116,6 +116,20 @@ bool DffMeshBuilder::build(
     report.sourceAtomics=atomics.size();
     std::vector<Transform> worldFrames;
     buildWorldTransforms(frames,worldFrames,report.warnings);
+    std::vector<std::uint32_t> materialOffsets(geometries.size(),0U);
+    std::uint64_t nextMaterial=0;
+    for(std::size_t i=0;i<geometries.size();++i) {
+        if(nextMaterial>std::numeric_limits<std::uint32_t>::max()) {
+            if(error)*error="Combined material table exceeds 32-bit index range";
+            return false;
+        }
+        materialOffsets[i]=static_cast<std::uint32_t>(nextMaterial);
+        nextMaterial+=std::max<std::size_t>(1U,std::max<std::size_t>(geometries[i].materialCount,geometries[i].materials.size()));
+    }
+    if(nextMaterial>static_cast<std::uint64_t>(std::numeric_limits<std::uint32_t>::max())+1ULL) {
+        if(error)*error="Combined material table exceeds 32-bit index range";
+        return false;
+    }
 
     for(const auto& atomic:atomics) {
         if(atomic.frameIndex<0||static_cast<std::size_t>(atomic.frameIndex)>=frames.size()||
@@ -142,7 +156,7 @@ bool DffMeshBuilder::build(
 
         // Stable material grouping keeps each draw range contiguous while retaining triangle order within a material.
         std::vector<std::vector<const assets::DffGeometry::Triangle*>> groups(
-            std::max<std::size_t>(1,geometry.materialCount));
+            std::max<std::size_t>(1,std::max<std::size_t>(geometry.materialCount,geometry.materials.size())));
         for(const auto& tri:geometry.triangles) {
             if(tri.v1>=geometry.vertices.size()||tri.v2>=geometry.vertices.size()||
                tri.v3>=geometry.vertices.size()) {
@@ -173,7 +187,7 @@ bool DffMeshBuilder::build(
                 }
             }
             ranges.push_back({first,indices.size()-first,atomic.frameIndex,
-                              atomic.geometryIndex,static_cast<std::uint32_t>(material)});
+                              atomic.geometryIndex,materialOffsets[static_cast<std::size_t>(atomic.geometryIndex)]+static_cast<std::uint32_t>(material)});
             ++report.materialRanges;
         }
         for(std::size_t v=0;v<geometry.vertices.size();++v) if(!geometry.vertices[v].hasNormal) {
