@@ -41,4 +41,4 @@ A mobile third-person open-world role-playing game inspired by the requested GTA
 8. Profile on target mobile hardware and tune draw distance, LODs, texture sizes, and streaming.
 
 ## Open dependency
-The target is already set to Android native C++20 with OpenGL ES 3.0. The remaining external dependency is a legally owned San Andreas asset set for packaging; no game data is included in this repository.
+The target is Android native C++20 with OpenGL ES 3.0. The remaining external dependency is a legally owned San Andreas asset set for packaging; no game data is included in this repository. Vehicle gameplay is explicitly out of the current scope.
