@@ -68,3 +68,8 @@ Added `world_asset_resolver.h/.cpp` to connect parsed IPL placements with IDE mo
 ## DFF CPU mesh preparation
 
 Added `dff_mesh_builder.h/.cpp`. It converts decoded DFF atomics/geometries into indexed CPU mesh buffers, applies the referenced frame transform to positions and normals, records per-atomic index ranges, skips invalid atomic references with warnings, and generates normals for vertices that lack source normals. This is preparation data only: it is not yet uploaded to OpenGL ES, and material/texture binding, hierarchy evaluation, real model fixture validation, and world draw calls remain outstanding.
+
+
+## OpenGL ES mesh upload and draw layer
+
+Added `gles_mesh.h/.cpp`. The `GlesMesh` resource uploads prepared indexed CPU meshes into GLES 3 vertex/index buffers, creates a small lit shader program, validates index and draw-range bounds, and exposes MVP/tint-based drawing. GPU resources must be explicitly released with `reset()` while the owning GLES context is current; the destructor intentionally does not issue GL calls. The layer is not yet connected to the game frame loop or fed real imported world/player assets. Texture/material rendering, frame-hierarchy evaluation, camera matrices, and live scene submission remain outstanding. No build or workflow was run.
