@@ -20,6 +20,7 @@ constexpr std::uint32_t kGeometry = 0x0FU;
 constexpr std::uint32_t kClump = 0x10U;
 constexpr std::uint32_t kAtomic = 0x14U;
 constexpr std::uint32_t kGeometryList = 0x1AU;
+constexpr std::uint32_t kNativeTexture = 0x15U;\nconstexpr std::uint32_t kTextureDictionary = 0x16U;
 
 std::uint32_t readU32(const std::byte* p) {
     return static_cast<std::uint32_t>(std::to_integer<unsigned char>(p[0]))
@@ -32,7 +33,8 @@ bool isContainer(std::uint32_t id) {
     switch (id) {
         case kTexture: case kMaterial: case kMaterialList: case kAtomicSection:
         case kPlaneSection: case kWorld: case kFrameList: case kGeometry:
-        case kClump: case kAtomic: case kGeometryList:
+        case kClump: case kAtomic: case kGeometryList: case kNativeTexture:
+        case kTextureDictionary:
             return true;
         default: return false;
     }
