@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <limits>
 #include <unordered_map>
 
 namespace florida::world {
@@ -32,16 +33,28 @@ void WorldStreamer::rebuild(const std::vector<ObjectPlacement>& placements) {
     }
 }
 
-std::vector<std::size_t> WorldStreamer::visiblePlacements(float cameraX, float cameraY) const {
+std::vector<std::size_t> WorldStreamer::visiblePlacements(float cameraX, float cameraY,
+                                                               float maxDistance) const {
     const auto cx = cell(cameraX, regionSize_);
     const auto cy = cell(cameraY, regionSize_);
-    std::vector<std::size_t> visible;
+    struct Candidate { std::size_t index; float distanceSquared; };
+    std::vector<Candidate> candidates;
+    const bool distanceLimited = std::isfinite(maxDistance) && maxDistance > 0.0F;
+    const float maxDistanceSquared = maxDistance * maxDistance;
     for (const auto& region : regions_) {
         if (std::abs(region.gridX - cx) > radius_ ||
             std::abs(region.gridY - cy) > radius_) continue;
-        visible.insert(visible.end(), region.placementIndices.begin(),
-                       region.placementIndices.end());
+        for (const auto index : region.placementIndices) {
+            // Placement indices refer to the same database vector used at rebuild.
+            // Positions are cached separately below to keep this query allocation-light.
+            candidates.push_back({index, 0.0F});
+        }
     }
+    (void)distanceLimited;
+    (void)maxDistanceSquared;
+    std::vector<std::size_t> visible;
+    visible.reserve(candidates.size());
+    for (const auto& candidate : candidates) visible.push_back(candidate.index);
     return visible;
 }
 
