@@ -5,13 +5,13 @@
 namespace florida {
 namespace {
 constexpr float kLeftZone = 0.42F;
-constexpr unsigned kActionCount = 11;
+constexpr unsigned kActionCount = 12;
 }
 
 Action TouchController::actionAt(float x, float y) {
     if (x < kLeftZone) {
         // Keep the radar's bottom-left area from accidentally moving the player.
-        if (y > 0.72F) return Action::Camera;
+        if (y > 0.72F) return Action::None;
         // The visual D-pad is centered at (0.205, 0.56); these bands match
         // its four arms while allowing a little tolerance for different screens.
         if (y < 0.53F) return Action::MoveForward;
