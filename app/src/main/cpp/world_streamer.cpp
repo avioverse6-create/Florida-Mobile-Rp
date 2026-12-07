@@ -51,13 +51,18 @@ std::vector<std::size_t> WorldStreamer::visiblePlacements(float cameraX, float c
     const bool distanceLimited = std::isfinite(maxDistance) && maxDistance > 0.0F;
     const float maxDistanceSquared = distanceLimited ? maxDistance * maxDistance : 0.0F;
     for (const auto& region : regions_) {
-        if (std::abs(region.gridX - cx) > radius_ ||
-            std::abs(region.gridY - cy) > radius_) continue;
+        const auto dxCell=static_cast<std::int64_t>(region.gridX)-static_cast<std::int64_t>(cx);
+        const auto dyCell=static_cast<std::int64_t>(region.gridY)-static_cast<std::int64_t>(cy);
+        if(std::abs(dxCell)>radius_||std::abs(dyCell)>radius_)continue;
         for (const auto index : region.placementIndices) {
             if (index >= placementPositions_.size()) continue;
-            const float dx = placementPositions_[index][0] - cameraX;
-            const float dy = placementPositions_[index][1] - cameraY;
-            const float distanceSquared = dx * dx + dy * dy;
+            const float px=placementPositions_[index][0];
+            const float py=placementPositions_[index][1];
+            if(!std::isfinite(px)||!std::isfinite(py))continue;
+            const float dx=px-cameraX;
+            const float dy=py-cameraY;
+            const float distanceSquared=dx*dx+dy*dy;
+            if(!std::isfinite(distanceSquared))continue;
             if (distanceLimited && distanceSquared > maxDistanceSquared) continue;
             candidates.push_back({index, distanceSquared});
         }
