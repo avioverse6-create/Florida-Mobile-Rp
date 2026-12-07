@@ -122,6 +122,9 @@ Java_com_floridamobilerp_GameRenderer_nativeOnDrawFrame(JNIEnv*, jobject) {
             g_gameData->resolver(),*g_modelCache,*g_gpuCache,camera,player,
             g_surfaceWidth,g_surfaceHeight,2,1500);
     }
+    if(g_gameData&&g_gameData->ready()&&g_hudRenderer.setRadarAtlas(
+        g_gameData->radarAtlasWidth(),g_gameData->radarAtlasHeight(),
+        g_gameData->radarAtlasRgba())) { /* uploaded once on GL thread */ }
     g_hudRenderer.draw(hud,player,g_surfaceWidth.load(),g_surfaceHeight.load());
 }
 
