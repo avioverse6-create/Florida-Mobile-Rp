@@ -20,6 +20,7 @@ constexpr char kManifestPath[]="florida/data_manifest.txt";
 constexpr std::uint64_t kMaxManifestBytes=4ULL*1024ULL*1024ULL;
 constexpr std::uint64_t kMaxTextAssetBytes=64ULL*1024ULL*1024ULL;
 constexpr std::uint64_t kMaxArchiveBytes=3ULL*1024ULL*1024ULL*1024ULL;
+constexpr std::uint64_t kMaxBufferedArchiveBytes=512ULL*1024ULL*1024ULL;
 
 bool readAsset(AAssetManager* manager,const std::string& path,
                std::uint64_t limit,std::vector<std::byte>& output,
@@ -165,7 +166,7 @@ bool AndroidGameData::load(AAssetManager* manager,GameDataLoadReport& report,
         // Keep compatibility with compressed assets, but prefer uncompressed
         // APK entries so large IMG archives can be paged by the OS on demand.
         std::vector<std::byte> bytes;
-        if(!readAsset(manager,path,kMaxArchiveBytes,bytes,&assetError)) {
+        if(!readAsset(manager,path,kMaxBufferedArchiveBytes,bytes,&assetError)) {
             report.warnings.push_back(assetError);
             continue;
         }
