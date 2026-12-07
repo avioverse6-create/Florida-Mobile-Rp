@@ -70,6 +70,7 @@ Glyph glyph(char c) {
         case 'F': return {31,16,16,30,16,16,16};
         case 'S': return {15,16,16,14,1,1,30};
         case 'J': return {7,2,2,2,2,18,12};
+        case 'V': return {17,17,17,17,10,10,4};
         case ' ': return {0,0,0,0,0,0,0};
         default: return {0,0,0,0,0,0,0};
     }
@@ -182,15 +183,16 @@ void HudRenderer::draw(const HudState& hud,const PlayerState& player,int width,i
 
     // Transparent touch targets: visible enough to teach controls, not opaque over the scene.
     const float buttonR=25.0F*scale;
-    const std::array<std::array<float,2>,6> buttons{{
+    const std::array<std::array<float,2>,7> buttons{{
         {{width*0.90F,height*0.25F}}, // fire
         {{width*0.70F,height*0.25F}}, // aim
         {{width*0.90F,height*0.55F}}, // punch
         {{width*0.70F,height*0.55F}}, // camera
         {{width*0.70F,height*0.86F}}, // jump
-        {{width*0.90F,height*0.86F}}  // sprint
+        {{width*0.90F,height*0.86F}}, // sprint
+        {{width*0.52F,height*0.86F}}  // enter vehicle
     }};
-    const std::array<const char*,6> labels{{"F","A","P","C","J","S"}};
+    const std::array<const char*,7> labels{{"F","A","P","C","J","S","V"}};
     for(std::size_t i=0;i<buttons.size();++i) {
         b.circle(buttons[i][0],buttons[i][1],buttonR,0.035F,0.045F,0.055F,0.48F);
         b.ring(buttons[i][0],buttons[i][1],buttonR,1.5F*scale,0.9F,0.9F,0.9F,0.7F);
