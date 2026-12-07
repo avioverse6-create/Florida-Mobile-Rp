@@ -1,8 +1,10 @@
 #include "android_game_data.h"
+#include "txd_decoder.h"
 
 #include <android/asset_manager.h>
 
 #include <algorithm>
+#include <array>
 #include <cctype>
 #include <cstdint>
 #include <cstring>
@@ -126,6 +128,7 @@ struct DiscoveredFiles {
     std::vector<std::string> archives;
     std::vector<std::string> ide;
     std::vector<std::string> ipl;
+    std::vector<std::string> radarTxd;
     std::size_t visited = 0;
 };
 
@@ -151,6 +154,7 @@ void scanAssetDirectory(AAssetManager* manager,const std::string& directory,
             if(extension==".img")files.archives.push_back(path);
             else if(extension==".ide")files.ide.push_back(path);
             else if(extension==".ipl")files.ipl.push_back(path);
+            else if(extension==".txd"&&path.find("radar")!=std::string::npos)files.radarTxd.push_back(path);
         } else {
             scanAssetDirectory(manager,path,depth+1U,files);
         }
@@ -162,6 +166,101 @@ void appendUnique(std::vector<std::string>& destination,
     const std::vector<std::string>& source,std::unordered_set<std::string>& seen) {
     for(const auto& path:source)
         if(seen.insert(path).second)destination.push_back(path);
+}
+
+
+int radarTileIndex(std::string name) {
+    std::transform(name.begin(),name.end(),name.begin(),
+        [](unsigned char c){return static_cast<char>(std::tolower(c));});
+    const auto slash=name.find_last_of("/\\\\");
+    if(slash!=std::string::npos)name=name.substr(slash+1U);
+    if(name.size()<9U||name.rfind("radar",0U)!=0U)return -1;
+    const auto dot=name.find('.');
+    if(dot==std::string::npos||dot<=5U)return -1;
+    int index=0;
+    for(std::size_t i=5U;i<dot;++i) {
+        if(name[i]<'0'||name[i]>'9')return -1;
+        index=index*10+(name[i]-'0');
+    }
+    return index>=0&&index<144?index:-1;
+}
+
+void copyRadarTile(std::span<const std::byte> txdBytes,int tileIndex,
+    std::array<std::vector<std::byte>,144>& tiles,
+    florida::assets::TxdDecoder& decoder,std::vector<std::string>& warnings,
+    const std::string& source) {
+    if(tileIndex<0||tileIndex>=144||!tiles[static_cast<std::size_t>(tileIndex)].empty())return;
+    std::vector<florida::assets::TxdTexture> decoded;
+    florida::assets::TxdDecodeReport decodeReport;
+    std::string error;
+    if(!decoder.decode(txdBytes,decoded,decodeReport,&error)) {
+        warnings.push_back("Radar TXD decode failed ("+source+"): "+error);
+        return;
+    }
+    for(const auto& texture:decoded) {
+        if(texture.rgba.empty()||texture.width==0||texture.height==0||
+           texture.rgba.size()!=static_cast<std::size_t>(texture.width)*texture.height*4U)
+            continue;
+        constexpr std::uint32_t kTileSize=128U;
+        auto& output=tiles[static_cast<std::size_t>(tileIndex)];
+        output.resize(kTileSize*kTileSize*4U);
+        for(std::uint32_t y=0;y<kTileSize;++y) {
+            const std::uint32_t sy=std::min(texture.height-1U,
+                static_cast<std::uint32_t>((static_cast<std::uint64_t>(y)*texture.height)/kTileSize));
+            for(std::uint32_t x=0;x<kTileSize;++x) {
+                const std::uint32_t sx=std::min(texture.width-1U,
+                    static_cast<std::uint32_t>((static_cast<std::uint64_t>(x)*texture.width)/kTileSize));
+                const std::size_t src=(static_cast<std::size_t>(sy)*texture.width+sx)*4U;
+                const std::size_t dst=(static_cast<std::size_t>(y)*kTileSize+x)*4U;
+                std::copy_n(texture.rgba.data()+src,4U,output.data()+dst);
+            }
+        }
+        return;
+    }
+    warnings.push_back("Radar TXD has no supported RGBA texture: "+source);
+}
+
+void buildRadarAtlas(AAssetManager* manager,const std::vector<std::string>& standalone,
+    const florida::assets::ArchiveStore& archives,std::vector<std::byte>& atlas,
+    std::uint32_t& width,std::uint32_t& height,std::vector<std::string>& warnings) {
+    std::array<std::vector<std::byte>,144> tiles;
+    florida::assets::TxdDecoder decoder;
+    for(const auto& path:standalone) {
+        const int index=radarTileIndex(path);
+        if(index<0||!tiles[static_cast<std::size_t>(index)].empty())continue;
+        std::vector<std::byte> bytes;
+        std::string error;
+        if(readAsset(manager,path,16ULL*1024ULL*1024ULL,bytes,&error))
+            copyRadarTile(bytes,index,tiles,decoder,warnings,path);
+        else warnings.push_back(error);
+    }
+    for(const auto& entry:archives.entriesWithExtension(".txd")) {
+        const int index=radarTileIndex(entry.entryName);
+        if(index>=0&&!tiles[static_cast<std::size_t>(index)].empty())continue;
+        if(index>=0)copyRadarTile(entry.bytes,index,tiles,decoder,warnings,
+            entry.archiveName+":"+entry.entryName);
+    }
+    std::size_t loaded=0;
+    constexpr std::uint32_t kTileSize=128U;
+    width=12U*kTileSize;
+    height=12U*kTileSize;
+    atlas.assign(static_cast<std::size_t>(width)*height*4U,std::byte{0});
+    for(std::size_t i=0;i<tiles.size();++i) {
+        if(tiles[i].empty())continue;
+        ++loaded;
+        const std::size_t col=i%12U,row=i/12U;
+        for(std::size_t y=0;y<kTileSize;++y) {
+            const std::size_t src=y*kTileSize*4U;
+            const std::size_t dst=((row*kTileSize+y)*width+col*kTileSize)*4U;
+            std::copy_n(tiles[i].data()+src,kTileSize*4U,atlas.data()+dst);
+        }
+    }
+    if(loaded==0U) {
+        atlas.clear();width=height=0U;
+        warnings.push_back("No radar00.txd..radar143.txd tiles were found in packaged assets");
+    } else if(loaded<144U) {
+        warnings.push_back("Radar atlas is partial: "+std::to_string(loaded)+"/144 tiles loaded");
+    }
 }
 
 std::string asText(const std::vector<std::byte>& bytes) {
@@ -209,9 +308,11 @@ bool AndroidGameData::load(AAssetManager* manager,GameDataLoadReport& report,
     std::unordered_set<std::string> seenArchives(archives.begin(),archives.end());
     std::unordered_set<std::string> seenIde(ideFiles.begin(),ideFiles.end());
     std::unordered_set<std::string> seenIpl(iplFiles.begin(),iplFiles.end());
+    std::unordered_set<std::string> seenRadar(discovered.radarTxd.begin(),discovered.radarTxd.end());
     appendUnique(archives,discovered.archives,seenArchives);
     appendUnique(ideFiles,discovered.ide,seenIde);
     appendUnique(iplFiles,discovered.ipl,seenIpl);
+    std::sort(discovered.radarTxd.begin(),discovered.radarTxd.end());
     const auto byPath=[](const std::string& a,const std::string& b){return a<b;};
     std::sort(archives.begin(),archives.end(),[](const std::string& a,const std::string& b) {
         const auto rank=[](const std::string& path) {
@@ -289,6 +390,9 @@ bool AndroidGameData::load(AAssetManager* manager,GameDataLoadReport& report,
         if(error)*error="Game data is incomplete: APK manifest must reference IMG, IDE and IPL files";
         return false;
     }
+    buildRadarAtlas(manager,discovered.radarTxd,archives_,radarAtlasRgba_,
+        radarAtlasWidth_,radarAtlasHeight_,report.warnings);
+
     streamer_.rebuild(database_.placements());
     resolver_.rebuild(database_,archives_.catalog());
     ready_=true;
