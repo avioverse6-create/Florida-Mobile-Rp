@@ -10,9 +10,13 @@ constexpr unsigned kActionCount = 11;
 
 Action TouchController::actionAt(float x, float y) {
     if (x < kLeftZone) {
-        if (y < 0.30F) return Action::MoveForward;
-        if (y > 0.70F) return Action::MoveBackward;
-        return x < 0.20F ? Action::MoveLeft : Action::MoveRight;
+        // Keep the radar's bottom-left area from accidentally moving the player.
+        if (y > 0.72F) return Action::Camera;
+        // The visual D-pad is centered at (0.205, 0.56); these bands match
+        // its four arms while allowing a little tolerance for different screens.
+        if (y < 0.53F) return Action::MoveForward;
+        if (y > 0.59F) return Action::MoveBackward;
+        return x < 0.18F ? Action::MoveLeft : Action::MoveRight;
     }
     if (y > 0.70F && x > 0.78F) return Action::Sprint;
     if (y > 0.70F) return Action::Jump;
