@@ -9,6 +9,8 @@ add_library(florida_native SHARED
     img_archive.cpp
     rw_chunk_reader.cpp
     rw_inspector.cpp
+    world_database.cpp
+    world_streamer.cpp
 )
 
 target_compile_features(florida_native PRIVATE cxx_std_20)
