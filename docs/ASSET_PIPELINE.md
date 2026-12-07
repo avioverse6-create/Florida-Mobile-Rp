@@ -2,23 +2,29 @@
 
 ## Current implementation
 
-The native asset layer now has two defensive binary readers:
+The native asset layer contains defensive binary readers and early conversion/rendering stages:
 
-- `ImgArchive` reads GTA IMG directory entries for VER1 and VER2 archives, validates all offsets and sizes against the supplied archive buffer, and exposes bounded byte spans for individual files.
-- `RwChunkReader` walks RenderWare chunk headers, records chunk type/version/payload ranges, recognizes common container chunks, and rejects truncated or out-of-range data.
-- `DffDecoder` decodes the first clump's frame transforms, geometry vertex positions/normals, triangle indices, material counts and atomic references. It applies allocation/count limits and validates index bounds before exposing decoded arrays.
-- `TxdDecoder` walks texture dictionaries, reads the common D3D9 native-texture metadata layout, and decodes DXT1/DXT3/DXT5 top mip levels to RGBA. Unsupported platform/raster layouts are retained as metadata with warnings, not guessed.
+- ImgArchive reads GTA IMG directory entries for VER1 and VER2, validates offsets and sizes against the supplied archive buffer, and exposes bounded byte spans for individual files.
+- RwChunkReader walks RenderWare chunk headers, records chunk type/version/payload ranges, recognizes common container chunks, and rejects truncated or out-of-range data.
+- DffDecoder extracts common clump frame lists, geometry positions/normals, the first UV set, triangle material indices, diffuse material colors, and texture/mask names.
+- DffMeshBuilder composes parent frame transforms, transforms normals using the inverse-transpose basis when invertible, generates missing normals, and groups triangle indices into contiguous per-material ranges.
+- GlesMesh uploads indexed meshes and exposes material-indexed draw submission. The caller supplies GPU texture IDs and RGB tints for each material.
+- GlesTexture uploads decoded RGBA data to GLES3 and generates mipmaps.
+- TxdDecoder currently targets a common D3D9 native-texture layout and DXT1/DXT3/DXT5 top-mip decoding. Its platform/header assumptions are not validated against real game fixtures.
+- IDE/IPL parsing, IMG asset-name lookup, placement resolution and spatial visibility selection provide CPU-side world-loading foundations.
 
-These are importer foundations, not a complete GTA asset pipeline. DFF decoding currently targets common RenderWare clump/frame/geometry structures; platform-native geometry variants, material-to-texture binding, non-D3D9 TXD raster layouts, unsupported COL variants, IFP animation clips and GPU resource creation are not implemented yet.
+These components are not yet a complete GTA asset pipeline. The TXD decoder has unverified native-header assumptions; automatic material-name to TXD lookup is not connected; alpha/blend states and additional UV sets are incomplete; COL coverage is preliminary; IFP animation parsing and real game-file validation are outstanding.
 
 ## Next importer milestones
 
-1. Add binary fixtures and parser tests for IMG, DFF, TXD and COL files.
-2. Add RenderWare material/texture binding and support additional DFF/TXD platform variants.
-3. Expand COL support across collision format versions and validate broad-phase bounds.
-4. Parse IFP animation hierarchy and keyframes; validate WMOTR1 skeleton compatibility.
-5. Extend IDE/IPL parsing to all record types and connect it to the asset catalog and region streamer.
-6. Upload decoded meshes and RGBA textures on the GL thread; render streamed world regions with memory budgets and LOD selection.
+1. Add representative original-game binary fixtures and parser tests for IMG, DFF, TXD and COL.
+2. Validate RenderWare frame matrix conventions and parent hierarchy results against known models.
+3. Connect DFF material texture/mask names to TXD dictionaries and produce stable per-model GPU material tables.
+4. Add alpha testing/blending, material surface properties and texture filtering policy.
+5. Expand COL support across collision format versions and validate broad-phase bounds.
+6. Parse IFP animation hierarchy and keyframes; validate WMOTR1 skeleton compatibility.
+7. Extend IDE/IPL parsing to all record types and connect it to asset catalog and region streamer.
+8. Upload decoded meshes/textures on the GL thread; render streamed world regions with memory budgets, LOD and asynchronous IO.
 
 ## Safety and robustness requirements
 
@@ -27,3 +33,9 @@ These are importer foundations, not a complete GTA asset pipeline. DFF decoding 
 - Untrusted asset files must not be able to request unbounded allocations or recursive nesting.
 - GPU upload and Android GL object creation must occur on the GL render thread.
 - Asset conversion should happen offline or on worker threads, not inside the frame callback.
+- GPU resources must be explicitly released while the owning GL context is current.
+- A parser result must not be treated as production-ready until checked against representative original game files.
+
+## Current integration boundary
+
+The native Android frame callback does not yet submit world or character draw calls. The asset pipeline currently provides reusable parsing, CPU mesh conversion and GLES resource primitives only. No original San Andreas asset set has been imported and validated, and no APK/Gradle/CMake/CI build has been run.
