@@ -1,6 +1,7 @@
 #include "model_cache.h"
 
 #include <algorithm>
+#include <exception>
 #include <utility>
 
 namespace florida::assets {
