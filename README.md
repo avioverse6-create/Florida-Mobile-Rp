@@ -2,38 +2,38 @@
 
 Android-first mobile open-world RP project. Native game/rendering code is C++20 with OpenGL ES 3.0; the Android application shell is Kotlin + Gradle + CMake.
 
-## Current status
+## Current development status
 
-This repository was initially empty. The first Android application scaffold is now in place:
-- Android app module and landscape, immersive launch activity.
-- Kotlin `GLSurfaceView` host using an OpenGL ES 3.0 context.
-- C++20 JNI library built with CMake and linked to GLESv3.
-- Native render loop and touch-event bridge.
+The repository contains an Android application shell and the first native gameplay systems:
+- Kotlin landscape/immersive activity and OpenGL ES 3.0 surface.
+- C++20 JNI library and native frame-update loop.
+- Player state, health and armor fields, movement action state, and a close third-person follow-camera state.
+- Starting cash of $4,000 with a timed counter-animation in the HUD data model.
+- Multi-pointer Android touch forwarding and a first-pass touch action mapper.
+- HUD anchor definitions for radar, cash, weapon, clock, health and armor.
+- World-coordinate-to-radar projection math.
 
-**This is an engine scaffold, not a playable GTA-style game yet.** The current renderer only clears the screen. No world, player model, HUD artwork, map data, or gameplay assets have been imported yet.
+**The game is not yet playable or complete.** The current OpenGL frame still clears the screen; the player, world, HUD artwork, radar texture, animations, and imported assets are not rendered yet. Touch controls currently update native action state, but do not yet drive a visible player in a 3D world.
 
-## Build requirements
+## Build policy
 
-- Android Studio with Android SDK Platform 35.
-- Android NDK (side-by-side) and CMake 3.22.1.
-- JDK 17.
-- Android device with OpenGL ES 3.0 support (or a compatible emulator).
+Do not start APK/debug/release builds until the requested game systems and required assets are implemented. The repository has a GitHub Actions workflow configured, but builds are intentionally being deferred during development.
 
-Open this repository in Android Studio and let it sync Gradle. Select the `app` run configuration and build for a device. The Gradle wrapper is not checked in yet; Android Studio can create/use the wrapper for the installed Gradle distribution.
+## Remaining implementation
 
-## Planned implementation
+1. Build the RenderWare asset import/conversion pipeline for DFF, TXD, COL and IFP.
+2. Obtain and validate the San Andreas world placement database plus the matching model, texture, collision and animation files.
+3. Implement region-based world streaming, texture mipmaps and LODs.
+4. Import the requested WMOTR1 pedestrian model and validate its skeleton and animation clips.
+5. Connect movement input to character locomotion, turning, jumping, combat and vehicle interactions.
+6. Render the close third-person camera view and the actual world geometry.
+7. Render the requested Definitive Edition-style HUD and live circular radar/map, then tune the touch layout.
+8. Add the railway-station spawn, player interactions and RP systems.
+9. Profile and optimize the complete game for a range of Android devices.
+10. Only after completion, run the first full build and fix all build/runtime issues.
 
-1. Confirm renderer/device performance target and establish an on-device debug build.
-2. Build the RenderWare asset import/conversion pipeline for DFF, TXD and COL.
-3. Obtain and validate map placements, models, textures and collision data; build region streaming and LODs.
-4. Import the requested WMOTR1 pedestrian model and validate its skeleton/animations.
-5. Implement player movement, third-person follow camera and a railway-station spawn.
-6. Implement the mobile HUD layout and live circular radar/map, then connect every touch control.
-7. Add player stats and the first-login $4,000 balance animation.
-8. Profile on target hardware and tune texture sizes, mipmaps, LODs, draw distance and streaming budgets.
-
-See [docs/PROJECT_SPEC.md](docs/PROJECT_SPEC.md) for the full initial requirements and technical dependencies.
+See [docs/PROJECT_SPEC.md](docs/PROJECT_SPEC.md) for the full initial requirements.
 
 ## Map and asset status
 
-The IDEbase 3D viewer is a reference/catalog/editor. A full world requires the actual placement database **and** corresponding model, texture, collision and animation files. The repository does not currently contain those files. Do not substitute placeholder geometry or object-ID lists for the real world assets.
+The IDEbase 3D viewer is a reference/catalog/editor. A full world requires the actual placement database **and** corresponding model, texture, collision and animation files. Those assets have not yet been imported into this repository. Placeholder geometry or object-ID lists are not considered a completed map.
