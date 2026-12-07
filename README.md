@@ -2,7 +2,17 @@
 
 Android-first mobile open-world RP project. Native game/rendering code is C++20 with OpenGL ES 3.0; the Android application shell is Kotlin + Gradle + CMake.
 
-## Importing owned San Andreas world data\n\nThe repository intentionally contains no copyrighted GTA files. To stage data from a legally owned PC copy for APK packaging, run `python tools/import_sa_world_data.py --source \\\"/path/to/GTA San Andreas\\\"`. The importer copies IMG/IDE/IPL/TXD files into `app/src/main/assets/florida/data/game/`; the Android loader discovers them automatically. This local staging directory is git-ignored.\n\n## Current development status
+## Importing owned San Andreas world data
+
+The repository intentionally contains no copyrighted GTA files. To stage data from a legally owned PC copy for APK packaging, run:
+
+```bash
+python tools/import_sa_world_data.py --source "/path/to/GTA San Andreas"
+```
+
+The importer copies IMG/IDE/IPL files and standalone radar TXDs into `app/src/main/assets/florida/data/game/`, then generates the explicit APK manifest. The Android loader reads only those packaged paths. The staged directory is git-ignored.
+
+## Current development status
 
 The repository contains an Android application shell and the first native gameplay and asset systems:
 - Kotlin landscape/immersive activity and OpenGL ES 3.0 surface.
