@@ -14,6 +14,7 @@ add_library(florida_native SHARED
     col_decoder.cpp
     world_database.cpp
     world_streamer.cpp
+    world_asset_resolver.cpp
     asset_catalog.cpp
 )
 
