@@ -192,7 +192,7 @@ void HudRenderer::draw(const HudState& hud,const PlayerState& player,int width,i
         b.text(labels[i],buttons[i][0]-2.5F*scale,buttons[i][1]-3.5F*scale,scale,1,1,1);
     }
     // Four-way movement pad on the left.
-    const float dx=radarR*1.12F, dy=height-radarR-20.0F*scale;
+    const float dx=width*0.205F, dy=height*0.56F;
     b.circle(dx,dy,30.0F*scale,0.02F,0.03F,0.04F,0.24F);
     b.ring(dx,dy,30.0F*scale,1.2F*scale,0.9F,0.9F,0.9F,0.36F);
     b.circle(dx,dy,5.0F*scale,0.9F,0.9F,0.9F,0.55F);
