@@ -29,7 +29,7 @@ The repository contains an Android application shell and the first native gamepl
 - Preliminary TXD, COL, IDE/IPL, IMG catalog and world-streaming foundations.
 - World-coordinate-to-radar projection math.
 
-**The game is not yet playable or complete.** The Android JNI frame callback is not yet connected to the new world scene renderer and still clears the screen; the player, world, HUD artwork, radar texture, animations, and imported assets are not rendered yet. Touch controls currently update native action state, but do not yet drive a visible player in a 3D world.
+**The game is not yet playable or complete.** The JNI frame loop now calls the world scene renderer when valid APK data is loaded, but the committed manifest is only a template and contains no San Andreas archives or map files, so the app still has no world to render. The player model, HUD artwork, radar texture and animations are also not implemented. Touch controls currently update native action state, but do not yet drive a visible player in a 3D world.
 
 ## Build policy
 
@@ -43,7 +43,7 @@ Do not start APK/debug/release builds until the requested game systems and requi
 4. Add legally obtained San Andreas IMG/IDE/IPL files to the APK manifest, validate first rendered map regions, then implement byte-based memory budgets, LOD selection and mobile texture residency.
 5. Import the requested WMOTR1 pedestrian model and validate its skeleton and IFP animation clips.
 6. Connect movement input to character locomotion, turning, jumping, combat and vehicle interactions.
-7. Integrate the camera, world renderer, character renderer and scene submission into the Android GL frame loop.
+7. Integrate the character renderer and validate camera/world transforms in the Android GL frame loop.
 8. Render the requested Definitive Edition-style HUD and live circular radar/map, then tune the touch layout.
 9. Add the railway-station spawn, player interactions and RP systems.
 10. Profile and optimize the complete game across Android devices.
@@ -59,4 +59,4 @@ The IDEbase 3D viewer is a reference/catalog/editor. A full world requires the a
 
 The current DFF implementation covers common RenderWare structures only. Parent frame transforms are composed and triangles are grouped into material-specific draw ranges, but there is no real-game fixture validation yet. The TXD native decoder still has platform/header assumptions that must be checked against original game archives. The COL parser is preliminary; IFP animation import, WMOTR1 skeleton binding, complete IDE/IPL coverage and actual game-asset acquisition remain outstanding.
 
-GlesModel now connects the CPU material table to uploaded GLES textures and GlesModelCache transfers completed models on the render thread. WorldSceneRenderer can submit exterior IPL placements, but the JNI frame loop does not yet own/load a WorldDatabase, ArchiveStore or these render resources. RenderWare quaternion conventions, TXD decoding and material alpha behavior still need validation against original game fixtures. No APK, Gradle/CMake build or CI workflow has been run.
+GlesModel connects the CPU material table to uploaded GLES textures; GlesModelCache transfers completed models on the render thread. The JNI frame loop loads a packaged data manifest asynchronously and submits exterior IPL placements when the required archives are present. The checked-in manifest is a template only; no original game assets are bundled. RenderWare quaternion conventions, TXD decoding and material alpha behavior still need validation against original game fixtures. No APK, Gradle/CMake build or CI workflow has been run.
