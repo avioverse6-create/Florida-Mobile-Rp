@@ -116,13 +116,13 @@ SceneRenderStats WorldSceneRenderer::render(
             const auto& parent=placements[static_cast<std::size_t>(placement.lodParentIndex)];
             const auto* definition=database.findModel(parent.modelId);
             const float switchDistance=definition&&definition->drawDistance>0
-                ?std::clamp(static_cast<float>(definition->drawDistance),90.0F,3000.0F):1200.0F;
+                ?std::clamp(static_cast<float>(definition->drawDistance),90.0F,6000.0F):2500.0F;
             if(distanceSquared<switchDistance*switchDistance)continue;
         }
         if(placement.lodPlacementIndex>=0) {
             const auto* definition=database.findModel(placement.modelId);
             const float switchDistance=definition&&definition->drawDistance>0
-                ?std::clamp(static_cast<float>(definition->drawDistance),90.0F,3000.0F):1200.0F;
+                ?std::clamp(static_cast<float>(definition->drawDistance),90.0F,6000.0F):2500.0F;
             if(distanceSquared>=switchDistance*switchDistance)continue;
         }
         const Mat4 mvp=multiply(viewProjection,placementMatrix(placement));
