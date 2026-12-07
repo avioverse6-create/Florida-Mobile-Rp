@@ -39,15 +39,17 @@ bool ColDecoder::decode(std::span<const std::byte> bytes, std::vector<ColModel>&
     auto fail=[&](const char* msg){ if(error)*error=msg; return false; };
     std::size_t cursor=0;
     while(cursor<bytes.size()) {
-        if(!inRange(cursor, 8U, bytes.size())) return fail("COL model header is truncated");
+        if(!inRange(cursor, 32U, bytes.size())) return fail("COL model header is truncated");
         const auto* h=bytes.data()+cursor;
         std::size_t nameLength=0;
         while(nameLength<22U && h[nameLength]!=std::byte{0}) ++nameLength;
         ColModel model;
         model.name.assign(reinterpret_cast<const char*>(h),nameLength);
-        model.version=read32(h+22U);
-        const std::uint32_t dataSize=read32(h+26U);
-        const std::size_t dataStart=cursor+30U;
+        const std::uint16_t modelId=read16(h+22U);
+        (void)modelId;
+        const std::uint32_t dataSize=read32(h+24U);
+        model.version=read32(h+28U);
+        const std::size_t dataStart=cursor+32U;
         if(!inRange(dataStart,dataSize,bytes.size())) return fail("COL model data exceeds file bounds");
         const auto* p=bytes.data()+dataStart;
         const std::size_t end=dataStart+dataSize;
