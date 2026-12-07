@@ -43,3 +43,8 @@ See [docs/PROJECT_SPEC.md](docs/PROJECT_SPEC.md) for the full initial requiremen
 ## Map and asset status
 
 The IDEbase 3D viewer is a reference/catalog/editor. A full world requires the actual placement database **and** corresponding model, texture, collision and animation files. Those assets have not yet been imported into this repository. Placeholder geometry or object-ID lists are not considered a completed map.
+
+
+## DFF importer status
+
+The native code now includes an initial bounded RenderWare DFF decoder (`dff_decoder.h/.cpp`). It extracts common clump frame transforms, first-morph-target vertex positions/normals, triangle indices, material counts and atomic references. It is not yet a full GTA San Andreas asset importer: native platform geometry variants, TXD decoding, material texture binding, collision/animation import and GPU rendering remain outstanding. No APK or CI build has been run.
