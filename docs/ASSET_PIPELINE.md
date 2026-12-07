@@ -14,6 +14,8 @@ The native asset layer contains defensive binary readers and early conversion/re
 - TxdDecoder currently targets a common D3D9 native-texture layout and DXT1/DXT3/DXT5 top-mip decoding. Its platform/header assumptions are not validated against real game fixtures.
 - ArchiveStore owns the byte buffers for registered IMG archives and exposes bounds-checked entry views; AssetCatalog indexes those archives.
 - ModelAssetLoader joins the catalog, DFF/TXD decoders, MaterialResolver and DffMeshBuilder into one worker-thread CPU import operation.
+- ModelCache runs bounded worker threads, deduplicates model-ID requests, stores completed CPU models with LRU eviction, exposes completion notifications, and permits retry after failure. The archive store must remain immutable and alive while workers run.
+- WorldAssetResolver can prefetch visible placements into ModelCache, using the model ID as the shared cache key so repeated placements do not decode duplicate copies.
 - IDE/IPL parsing, placement resolution and spatial visibility selection provide CPU-side world-loading foundations.
 
 These components are not yet a complete GTA asset pipeline. The TXD decoder has unverified native-header assumptions; automatic material-name to TXD lookup is not connected; alpha/blend states and additional UV sets are incomplete; COL coverage is preliminary; IFP animation parsing and real game-file validation are outstanding.
@@ -28,7 +30,7 @@ These components are not yet a complete GTA asset pipeline. The TXD decoder has 
 6. Parse IFP animation hierarchy and keyframes; validate WMOTR1 skeleton compatibility.
 7. Extend IDE/IPL parsing to all record types and connect it to asset catalog and region streamer.
 8. Upload decoded meshes/textures on the GL thread; render streamed world regions with memory budgets, LOD and asynchronous IO.
-9. Add a background job scheduler and cache keyed by model ID so visible placements share one imported model rather than decoding duplicates.
+9. Upload completed CPU models on the GL thread and keep GPU residency synchronized with cache eviction.
 
 ## Safety and robustness requirements
 
