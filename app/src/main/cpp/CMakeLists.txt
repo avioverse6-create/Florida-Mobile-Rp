@@ -11,6 +11,7 @@ add_library(florida_native SHARED
     rw_inspector.cpp
     dff_decoder.cpp
     dff_mesh_builder.cpp
+    gles_mesh.cpp
     txd_decoder.cpp
     col_decoder.cpp
     world_database.cpp
