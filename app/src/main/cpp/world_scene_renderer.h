@@ -32,7 +32,7 @@ public:
                             const florida::PlayerState& player,
                             int viewportWidth,int viewportHeight,
                             std::size_t uploadBudget = 2,
-                            std::size_t placementBudget = 1500);
+                            std::size_t placementBudget = 12000);
 };
 
 } // namespace florida::render
