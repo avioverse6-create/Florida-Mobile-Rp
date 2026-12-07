@@ -27,6 +27,11 @@ public:
     void draw(const std::array<float, 16>& mvp,
               const std::array<float, 3>& tint = {1.0F, 1.0F, 1.0F},
               GLuint texture = 0) const;
+    // Material arrays are indexed by MeshRange::materialIndex. Missing entries
+    // safely fall back to white tint and the untextured shader path.
+    void drawMaterials(const std::array<float, 16>& mvp,
+                       const std::vector<std::array<float, 3>>& materialTints,
+                       const std::vector<GLuint>& materialTextures) const;
     void reset();
 
     bool ready() const { return program_ != 0 && vao_ != 0 && indexCount_ != 0; }
