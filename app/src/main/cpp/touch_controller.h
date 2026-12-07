@@ -18,11 +18,13 @@ private:
         Action action = Action::None;
         bool active = false;
         bool joystick = false;
+        float x = 0.0F;
+        float y = 0.0F;
     };
     Pointer pointers_[10]{};
     float aspect_ = 1.0F;
 
-    static Action actionAt(float x,float y);
+    Action actionAt(float x,float y) const;
     void updatePointer(Pointer& pointer,float x,float y,GameState& state);
     void syncActions(GameState& state) const;
     void syncJoystick(GameState& state) const;
