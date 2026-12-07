@@ -40,6 +40,7 @@ class GameState {
 public:
     GameState() = default;
     void setAction(Action action, bool pressed);
+    void setMoveVector(float x, float y);
     void update(float deltaSeconds);
     void addMoney(std::int32_t amount);
 
@@ -57,6 +58,8 @@ private:
     float gameClockAccumulator_ = 0.0F;
     float verticalVelocity_ = 0.0F;
     std::uint32_t previousActionMask_ = 0U;
+    float moveX_ = 0.0F;
+    float moveY_ = 0.0F;
 };
 
 } // namespace florida
