@@ -55,6 +55,8 @@ private:
     std::uint32_t actionMask_ = 0U;
     float moneyAnimationElapsed_ = 0.0F;
     float gameClockAccumulator_ = 0.0F;
+    float verticalVelocity_ = 0.0F;
+    std::uint32_t previousActionMask_ = 0U;
 };
 
 } // namespace florida
