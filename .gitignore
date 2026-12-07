@@ -1,0 +1,4 @@
+
+# Original San Andreas game data is staged locally for APK packaging only.
+app/src/main/assets/florida/data/game/**
+!app/src/main/assets/florida/data/game/.gitkeep
