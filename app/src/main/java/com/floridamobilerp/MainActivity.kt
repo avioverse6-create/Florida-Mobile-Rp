@@ -42,12 +42,20 @@ class MainActivity : Activity() {
     override fun dispatchTouchEvent(event: MotionEvent): Boolean {
         if (::gameView.isInitialized && event.pointerCount > 0) {
             val action = event.actionMasked
-            if (action == MotionEvent.ACTION_DOWN ||
-                action == MotionEvent.ACTION_MOVE ||
-                action == MotionEvent.ACTION_UP ||
-                action == MotionEvent.ACTION_CANCEL
-            ) {
-                nativeTouch(event.x, event.y, action, event.getPointerId(0))
+            when (action) {
+                MotionEvent.ACTION_DOWN, MotionEvent.ACTION_POINTER_DOWN,
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_POINTER_UP -> {
+                    val index = event.actionIndex
+                    nativeTouch(event.getX(index), event.getY(index), action,
+                        event.getPointerId(index))
+                }
+                MotionEvent.ACTION_MOVE -> {
+                    for (index in 0 until event.pointerCount) {
+                        nativeTouch(event.getX(index), event.getY(index),
+                            MotionEvent.ACTION_MOVE, event.getPointerId(index))
+                    }
+                }
+                MotionEvent.ACTION_CANCEL -> nativeTouch(0f, 0f, action, -1)
             }
         }
         return super.dispatchTouchEvent(event)
