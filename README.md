@@ -10,7 +10,8 @@ The repository contains an Android application shell and the first native gamepl
 - Player state, health and armor fields, movement action state, and a close third-person follow-camera state.
 - Starting cash of $4,000 with a timed counter-animation in the HUD data model.
 - Multi-pointer Android touch forwarding and a first-pass touch action mapper.
-- HUD anchor definitions for radar, cash, weapon, clock, health and armor.
+- Screen-space GLES3 HUD renderer: circular radar frame/grid and player heading marker, animated $4,000 counter, in-game clock, health/armor bars, weapon placeholder, visible touch-button and movement-pad overlays.
+- Multi-pointer action aggregation so lifting one finger does not cancel an action still held by another; visible touch zones are aligned with the first-pass movement/action mapper.
 - Defensive IMG VER1/VER2 archive directory reader with bounds-checked entry access.
 - Owning in-memory archive store that indexes multiple IMG files, retains backing bytes, and serves checked DFF/TXD entry spans.
 - CPU-side model asset loader that reads resolved DFF/TXD entries, decodes geometry and texture dictionaries, resolves material names, and builds indexed render meshes.
@@ -29,7 +30,7 @@ The repository contains an Android application shell and the first native gamepl
 - Preliminary TXD, COL, IDE/IPL, IMG catalog and world-streaming foundations.
 - World-coordinate-to-radar projection math.
 
-**The game is not yet playable or complete.** The JNI frame loop now calls the world scene renderer when valid APK data is loaded, but the committed manifest is only a template and contains no San Andreas archives or map files, so the app still has no world to render. The player model, HUD artwork, radar texture and animations are also not implemented. Touch controls currently update native action state, but do not yet drive a visible player in a 3D world.
+**The game is not yet playable or complete.** The JNI frame loop now calls the world scene renderer when valid APK data is loaded, but the committed manifest is only a template and contains no San Andreas archives or map files, so the app still has no world to render. The WMOTR1 player model and skeletal animations are not implemented. The HUD is now drawn by GLES3, but its radar is still a procedural frame/grid rather than the real San Andreas map, the weapon symbol is a placeholder, and touch controls currently update native action state without a rendered player to control.
 
 ## Build policy
 
@@ -44,7 +45,7 @@ Do not start APK/debug/release builds until the requested game systems and requi
 5. Import the requested WMOTR1 pedestrian model and validate its skeleton and IFP animation clips.
 6. Connect movement input to character locomotion, turning, jumping, combat and vehicle interactions.
 7. Integrate the character renderer and validate camera/world transforms in the Android GL frame loop.
-8. Render the requested Definitive Edition-style HUD and live circular radar/map, then tune the touch layout.
+8. Replace the procedural radar grid and placeholder weapon symbol with validated world-map/weapon artwork; tune the current GLES3 HUD and touch layout.
 9. Add the railway-station spawn, player interactions and RP systems.
 10. Profile and optimize the complete game across Android devices.
 11. Only after completion, run the first full build and fix all build/runtime issues.
