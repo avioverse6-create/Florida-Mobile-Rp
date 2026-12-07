@@ -22,8 +22,11 @@ std::int32_t WorldStreamer::cell(float value, float size) {
 
 void WorldStreamer::rebuild(const std::vector<ObjectPlacement>& placements) {
     regions_.clear();
+    placementPositions_.clear();
+    placementPositions_.reserve(placements.size());
     std::unordered_map<std::uint64_t, std::size_t> lookup;
     for (std::size_t i = 0; i < placements.size(); ++i) {
+        placementPositions_.push_back({placements[i].x, placements[i].y});
         const auto gx = cell(placements[i].x, regionSize_);
         const auto gy = cell(placements[i].y, regionSize_);
         const auto k = key(gx, gy);
@@ -40,18 +43,23 @@ std::vector<std::size_t> WorldStreamer::visiblePlacements(float cameraX, float c
     struct Candidate { std::size_t index; float distanceSquared; };
     std::vector<Candidate> candidates;
     const bool distanceLimited = std::isfinite(maxDistance) && maxDistance > 0.0F;
-    const float maxDistanceSquared = maxDistance * maxDistance;
+    const float maxDistanceSquared = distanceLimited ? maxDistance * maxDistance : 0.0F;
     for (const auto& region : regions_) {
         if (std::abs(region.gridX - cx) > radius_ ||
             std::abs(region.gridY - cy) > radius_) continue;
         for (const auto index : region.placementIndices) {
-            // Placement indices refer to the same database vector used at rebuild.
-            // Positions are cached separately below to keep this query allocation-light.
-            candidates.push_back({index, 0.0F});
+            if (index >= placementPositions_.size()) continue;
+            const float dx = placementPositions_[index][0] - cameraX;
+            const float dy = placementPositions_[index][1] - cameraY;
+            const float distanceSquared = dx * dx + dy * dy;
+            if (distanceLimited && distanceSquared > maxDistanceSquared) continue;
+            candidates.push_back({index, distanceSquared});
         }
     }
-    (void)distanceLimited;
-    (void)maxDistanceSquared;
+    std::stable_sort(candidates.begin(), candidates.end(),
+        [](const Candidate& a, const Candidate& b) {
+            return a.distanceSquared < b.distanceSquared;
+        });
     std::vector<std::size_t> visible;
     visible.reserve(candidates.size());
     for (const auto& candidate : candidates) visible.push_back(candidate.index);
