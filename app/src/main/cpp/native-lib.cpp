@@ -18,8 +18,8 @@
 
 namespace {
 constexpr char kLogTag[] = "FloridaMobileRP";
-int g_surfaceWidth = 0;
-int g_surfaceHeight = 0;
+std::atomic<int> g_surfaceWidth{0};
+std::atomic<int> g_surfaceHeight{0};
 florida::GameState g_gameState{};
 florida::TouchController g_touchController{};
 std::mutex g_gameStateMutex;
@@ -52,18 +52,26 @@ Java_com_floridamobilerp_GameRenderer_nativeOnSurfaceCreated(
         g_dataLoadThread=std::thread([manager,data] {
             florida::platform::GameDataLoadReport report;
             std::string error;
-            if(data->load(manager,report,&error)) {
-                g_modelCache=std::make_unique<florida::assets::ModelCache>(
-                    data->archives(),2,128);
-                __android_log_print(ANDROID_LOG_INFO,kLogTag,
-                    "Packaged game data loaded: %zu IMG, %zu IDE, %zu IPL, %zu placements",
-                    report.archivesLoaded,report.ideFilesParsed,report.iplFilesParsed,
-                    report.placements);
-            } else {
-                __android_log_print(ANDROID_LOG_WARN,kLogTag,
-                    "World data not ready: %s",error.c_str());
-                for(const auto& warning:report.warnings)
-                    __android_log_print(ANDROID_LOG_WARN,kLogTag,"%s",warning.c_str());
+            try {
+                if(data->load(manager,report,&error)) {
+                    g_modelCache=std::make_unique<florida::assets::ModelCache>(
+                        data->archives(),2,128);
+                    __android_log_print(ANDROID_LOG_INFO,kLogTag,
+                        "Packaged game data loaded: %zu IMG, %zu IDE, %zu IPL, %zu placements",
+                        report.archivesLoaded,report.ideFilesParsed,report.iplFilesParsed,
+                        report.placements);
+                } else {
+                    __android_log_print(ANDROID_LOG_WARN,kLogTag,
+                        "World data not ready: %s",error.c_str());
+                    for(const auto& warning:report.warnings)
+                        __android_log_print(ANDROID_LOG_WARN,kLogTag,"%s",warning.c_str());
+                }
+            } catch(const std::exception& exception) {
+                __android_log_print(ANDROID_LOG_ERROR,kLogTag,
+                    "Game data loading exception: %s",exception.what());
+            } catch(...) {
+                __android_log_print(ANDROID_LOG_ERROR,kLogTag,
+                    "Unknown exception during game data loading");
             }
             g_dataLoadFinished.store(true,std::memory_order_release);
         });
