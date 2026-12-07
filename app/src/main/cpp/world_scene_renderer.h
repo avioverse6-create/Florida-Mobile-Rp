@@ -5,6 +5,7 @@
 #include "model_cache.h"
 #include "world_database.h"
 #include "world_streamer.h"
+#include "world_asset_resolver.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -14,6 +15,7 @@ namespace florida::render {
 struct SceneRenderStats {
     std::size_t visiblePlacements = 0;
     std::size_t submittedPlacements = 0;
+    std::size_t queuedModels = 0;
     std::size_t gpuUploads = 0;
 };
 
@@ -23,6 +25,7 @@ class WorldSceneRenderer {
 public:
     SceneRenderStats render(const world::WorldDatabase& database,
                             const world::WorldStreamer& streamer,
+                            const world::WorldAssetResolver& assetResolver,
                             assets::ModelCache& cpuCache,
                             GlesModelCache& gpuCache,
                             const florida::CameraState& camera,
