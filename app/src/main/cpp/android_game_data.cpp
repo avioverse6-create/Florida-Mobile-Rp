@@ -378,7 +378,7 @@ bool AndroidGameData::load(AAssetManager* manager,GameDataLoadReport& report,
         if(bytes.size()>=4U&&std::memcmp(bytes.data(),"bnry",4U)==0) {
             if(database_.parseBinaryIpl(bytes,path,parseReport))
                 ++report.iplFilesParsed;
-        } else if(database_.parseIpl(asText(bytes),{},parseReport)) {
+        } else if(database_.parseIpl(asText(bytes),{},parseReport,path)) {
             ++report.iplFilesParsed;
         }
     }
@@ -397,6 +397,7 @@ bool AndroidGameData::load(AAssetManager* manager,GameDataLoadReport& report,
         if(error)*error="Game data is incomplete: APK manifest must reference IMG, IDE and IPL files";
         return false;
     }
+    database_.resolveLodLinks();
     buildRadarAtlas(manager,discovered.radarTxd,archives_,radarAtlasRgba_,
         radarAtlasWidth_,radarAtlasHeight_,report.warnings);
 
