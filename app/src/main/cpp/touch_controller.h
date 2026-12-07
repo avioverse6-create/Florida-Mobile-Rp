@@ -21,6 +21,7 @@ private:
 
     static Action actionAt(float x, float y);
     void updatePointer(Pointer& pointer, float x, float y, GameState& state);
+    void syncActions(GameState& state) const;
 };
 
 } // namespace florida
