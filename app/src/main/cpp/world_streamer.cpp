@@ -17,7 +17,11 @@ WorldStreamer::WorldStreamer(float regionSize, int radius)
     : regionSize_(std::max(32.0F, regionSize)), radius_(std::clamp(radius, 1, 8)) {}
 
 std::int32_t WorldStreamer::cell(float value, float size) {
-    return static_cast<std::int32_t>(std::floor(value / size));
+    if(!std::isfinite(value)||!std::isfinite(size)||size<=0.0F)return 0;
+    const double cellValue=std::floor(static_cast<double>(value)/static_cast<double>(size));
+    const double low=static_cast<double>(std::numeric_limits<std::int32_t>::min());
+    const double high=static_cast<double>(std::numeric_limits<std::int32_t>::max());
+    return static_cast<std::int32_t>(std::clamp(cellValue,low,high));
 }
 
 void WorldStreamer::rebuild(const std::vector<ObjectPlacement>& placements) {
@@ -37,7 +41,9 @@ void WorldStreamer::rebuild(const std::vector<ObjectPlacement>& placements) {
 }
 
 std::vector<std::size_t> WorldStreamer::visiblePlacements(float cameraX, float cameraY,
-                                                               float maxDistance) const {
+                                                               float maxDistance,
+                                                               std::size_t maxPlacements) const {
+    if(!std::isfinite(cameraX)||!std::isfinite(cameraY))return {};
     const auto cx = cell(cameraX, regionSize_);
     const auto cy = cell(cameraY, regionSize_);
     struct Candidate { std::size_t index; float distanceSquared; };
@@ -61,8 +67,10 @@ std::vector<std::size_t> WorldStreamer::visiblePlacements(float cameraX, float c
             return a.distanceSquared < b.distanceSquared;
         });
     std::vector<std::size_t> visible;
-    visible.reserve(candidates.size());
-    for (const auto& candidate : candidates) visible.push_back(candidate.index);
+    const std::size_t count=maxPlacements==0U?candidates.size():
+        std::min(maxPlacements,candidates.size());
+    visible.reserve(count);
+    for(std::size_t i=0;i<count;++i)visible.push_back(candidates[i].index);
     return visible;
 }
 
