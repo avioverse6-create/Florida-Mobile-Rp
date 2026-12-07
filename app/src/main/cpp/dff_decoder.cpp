@@ -174,6 +174,7 @@ bool decodeGeometry(const RwChunk& chunk, std::span<const std::byte> bytes,
     }
     cursor += static_cast<std::size_t>(prelightBytes + uvBytes);
     out.flags = flags;
+    out.vertices.resize(vertexCount);
     if (uvSets > 0U) {
         std::size_t uvCursor = 16U + static_cast<std::size_t>(prelightBytes);
         for (std::uint32_t v = 0; v < vertexCount; ++v) {
@@ -191,7 +192,6 @@ bool decodeGeometry(const RwChunk& chunk, std::span<const std::byte> bytes,
         const auto* t = p + cursor;
         out.triangles.push_back({u16(t), u16(t + 2U), u16(t + 4U), u16(t + 6U)});
     }
-    out.vertices.resize(vertexCount);
     bool gotPositions = false;
     bool gotNormals = false;
     for (std::uint32_t morph = 0; morph < morphCount; ++morph) {
