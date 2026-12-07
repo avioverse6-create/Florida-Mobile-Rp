@@ -194,13 +194,6 @@ bool HudRenderer::initialize() {
         viewportLocation_=-1;
         return false;
     }
-    glGenBuffers(1,&vertexBuffer_);
-    if(vertexBuffer_==0) {
-        glDeleteProgram(program_);
-        program_=0;
-        viewportLocation_=-1;
-        return false;
-    }
     return true;
 }
 
