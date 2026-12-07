@@ -67,6 +67,9 @@ Glyph glyph(char c) {
         case 'E': return {31,16,16,30,16,16,31};
         case 'W': return {17,17,17,21,21,21,10};
         case 'C': return {14,17,16,16,16,17,14};
+        case 'F': return {31,16,16,30,16,16,16};
+        case 'S': return {15,16,16,14,1,1,30};
+        case 'J': return {7,2,2,2,2,18,12};
         case ' ': return {0,0,0,0,0,0,0};
         default: return {0,0,0,0,0,0,0};
     }
@@ -179,23 +182,28 @@ void HudRenderer::draw(const HudState& hud,const PlayerState& player,int width,i
 
     // Transparent touch targets: visible enough to teach controls, not opaque over the scene.
     const float buttonR=25.0F*scale;
-    const float bx=width-48.0F*scale, by=height-56.0F*scale;
-    const std::array<std::array<float,2>,5> buttons{{
-        {{bx,by}},{{bx-54.0F*scale,by-36.0F*scale}},
-        {{bx-54.0F*scale,by+31.0F*scale}},{{bx-108.0F*scale,by}},
-        {{bx-2.0F*scale,by-83.0F*scale}}
+    const std::array<std::array<float,2>,6> buttons{{
+        {{width*0.90F,height*0.25F}}, // fire
+        {{width*0.70F,height*0.25F}}, // aim
+        {{width*0.90F,height*0.55F}}, // punch
+        {{width*0.70F,height*0.55F}}, // camera
+        {{width*0.70F,height*0.86F}}, // jump
+        {{width*0.90F,height*0.86F}}  // sprint
     }};
-    const std::array<const char*,5> labels{{"J","P","S","F","A"}};
+    const std::array<const char*,6> labels{{"F","A","P","C","J","S"}};
     for(std::size_t i=0;i<buttons.size();++i) {
         b.circle(buttons[i][0],buttons[i][1],buttonR,0.035F,0.045F,0.055F,0.48F);
         b.ring(buttons[i][0],buttons[i][1],buttonR,1.5F*scale,0.9F,0.9F,0.9F,0.7F);
         b.text(labels[i],buttons[i][0]-2.5F*scale,buttons[i][1]-3.5F*scale,scale,1,1,1);
     }
-    // Four-way movement pad on the left.
+    // Four-way movement pad, separated from the radar.
     const float dx=width*0.205F, dy=height*0.56F;
-    b.circle(dx,dy,30.0F*scale,0.02F,0.03F,0.04F,0.24F);
-    b.ring(dx,dy,30.0F*scale,1.2F*scale,0.9F,0.9F,0.9F,0.36F);
-    b.circle(dx,dy,5.0F*scale,0.9F,0.9F,0.9F,0.55F);
+    b.circle(dx,dy,34.0F*scale,0.02F,0.03F,0.04F,0.24F);
+    b.ring(dx,dy,34.0F*scale,1.2F*scale,0.9F,0.9F,0.9F,0.36F);
+    b.quad(dx-3.0F*scale,dy-25.0F*scale,6.0F*scale,17.0F*scale,0.9F,0.9F,0.9F,0.58F);
+    b.quad(dx-3.0F*scale,dy+8.0F*scale,6.0F*scale,17.0F*scale,0.9F,0.9F,0.9F,0.58F);
+    b.quad(dx-25.0F*scale,dy-3.0F*scale,17.0F*scale,6.0F*scale,0.9F,0.9F,0.9F,0.58F);
+    b.quad(dx+8.0F*scale,dy-3.0F*scale,17.0F*scale,6.0F*scale,0.9F,0.9F,0.9F,0.58F);
 
     glUseProgram(program_);
     glUniform2f(viewportLocation_,static_cast<float>(width),static_cast<float>(height));
