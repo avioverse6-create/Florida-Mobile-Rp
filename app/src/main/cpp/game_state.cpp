@@ -19,6 +19,13 @@ constexpr std::uint32_t bit(Action action) {
 }
 }
 
+GameState::GameState() {
+    const float radians=player_.heading*kPi/180.0F;
+    camera_.x=player_.x-std::sin(radians)*camera_.followDistance;
+    camera_.y=player_.y-std::cos(radians)*camera_.followDistance;
+    camera_.z=player_.z+2.0F;
+}
+
 void GameState::setAction(Action action, bool pressed) {
     const auto mask = bit(action);
     actionMask_ = pressed ? (actionMask_ | mask) : (actionMask_ & ~mask);
