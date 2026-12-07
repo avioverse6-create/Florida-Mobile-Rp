@@ -56,7 +56,7 @@ void GameState::update(float deltaSeconds) {
     camera_.y += (targetY - camera_.y) * blend;
     camera_.z += ((player_.z + 2.0F) - camera_.z) * blend;
 
-    if (moneyAnimationElapsed_ < kMoneyAnimationDuration) {
+    // One in-game minute advances per real second; wrap at midnight.\n    gameClockAccumulator_ += dt;\n    while (gameClockAccumulator_ >= 1.0F) {\n        gameClockAccumulator_ -= 1.0F;\n        hud_.gameMinutes = (hud_.gameMinutes + 1U) % 1440U;\n    }\n\n    if (moneyAnimationElapsed_ < kMoneyAnimationDuration) {
         moneyAnimationElapsed_ += dt;
         const float t = std::clamp(moneyAnimationElapsed_ / kMoneyAnimationDuration, 0.0F, 1.0F);
         const float eased = 1.0F - (1.0F - t) * (1.0F - t);
