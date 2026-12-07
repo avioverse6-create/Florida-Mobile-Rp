@@ -1,39 +1,45 @@
 #include "touch_controller.h"
 
 #include <algorithm>
+#include <cmath>
 
 namespace florida {
 namespace {
-constexpr float kLeftZone = 0.42F;
-constexpr unsigned kActionCount = 12;
+constexpr unsigned kActionCount=static_cast<unsigned>(Action::None);
+constexpr float kStickCenterX=0.17F;
+constexpr float kStickCenterY=0.78F;
+constexpr float kStickRadius=0.14F;
+constexpr float kButtonRadius=0.135F;
 }
 
-Action TouchController::actionAt(float x, float y) {
-    if (x < kLeftZone) {
-        // Keep the radar's bottom-left area from accidentally moving the player.
-        if (y > 0.72F) return Action::None;
-        // The visual D-pad is centered at (0.205, 0.56); these bands match
-        // its four arms while allowing a little tolerance for different screens.
-        if (y < 0.53F) return Action::MoveForward;
-        if (y > 0.59F) return Action::MoveBackward;
-        return x < 0.18F ? Action::MoveLeft : Action::MoveRight;
+void TouchController::setViewport(int width,int height) {
+    if(width>0&&height>0) aspect_=static_cast<float>(width)/static_cast<float>(height);
+}
+
+Action TouchController::actionAt(float x,float y) {
+    struct Target { float x,y; Action action; };
+    constexpr Target targets[]={
+        {0.90F,0.68F,Action::Fire},
+        {0.75F,0.68F,Action::Aim},
+        {0.90F,0.48F,Action::Punch},
+        {0.75F,0.48F,Action::Camera},
+        {0.75F,0.88F,Action::Jump},
+        {0.90F,0.88F,Action::Sprint}
+    };
+    for(const auto& target:targets) {
+        const float dx=(x-target.x);
+        const float dy=(y-target.y);
+        if(dx*dx+dy*dy<=kButtonRadius*kButtonRadius)return target.action;
     }
-    if (y > 0.70F && x > 0.78F) return Action::Sprint;
-    if (y > 0.70F) return Action::Jump;
-    if (x > 0.78F && y < 0.38F) return Action::Fire;
-    if (x > 0.62F && y < 0.38F) return Action::Aim;
-    if (x > 0.78F) return Action::Punch;
-    if (x > 0.62F) return Action::Camera;
-    return Action::EnterVehicle;
+    return Action::None;
 }
 
 void TouchController::syncActions(GameState& state) const {
-    // Rebuild the action mask from all active pointers. Releasing one finger
-    // must not cancel an action still held by another finger.
-    for (unsigned action=0; action<kActionCount; ++action) {
+    for(unsigned action=0;action<kActionCount;++action) {
         bool held=false;
-        for (const auto& pointer:pointers_) {
-            if(pointer.active && static_cast<unsigned>(pointer.action)==action) {
+        for(const auto& pointer:pointers_) {
+            if(pointer.active&&!pointer.joystick&&
+               static_cast<unsigned>(pointer.action)==action) {
                 held=true;
                 break;
             }
@@ -42,15 +48,40 @@ void TouchController::syncActions(GameState& state) const {
     }
 }
 
+void TouchController::syncJoystick(GameState& state) const {
+    for(const auto& pointer:pointers_) {
+        if(pointer.active&&pointer.joystick) {
+            const float dx=(pointer.x-kStickCenterX)*aspect_;
+            const float dy=kStickCenterY-pointer.y;
+            float x=dx/kStickRadius;
+            float y=dy/kStickRadius;
+            const float magnitude=std::sqrt(x*x+y*y);
+            if(magnitude>1.0F){x/=magnitude;y/=magnitude;}
+            const float deadZone=0.10F;
+            if(magnitude<deadZone){x=0.0F;y=0.0F;}
+            else {
+                const float adjusted=(magnitude-deadZone)/(1.0F-deadZone);
+                const float normalized=magnitude>0.0F?adjusted/magnitude:0.0F;
+                x*=normalized;y*=normalized;
+            }
+            state.setMoveVector(x,y);
+            return;
+        }
+    }
+    state.setMoveVector(0.0F,0.0F);
+}
+
 void TouchController::updatePointer(Pointer& pointer,float x,float y,GameState& state) {
-    pointer.action=actionAt(std::clamp(x,0.0F,1.0F),std::clamp(y,0.0F,1.0F));
-    pointer.active=true;
+    pointer.x=std::clamp(x,0.0F,1.0F);
+    pointer.y=std::clamp(y,0.0F,1.0F);
+    if(pointer.joystick)syncJoystick(state);
+    else pointer.action=actionAt(pointer.x,pointer.y);
     syncActions(state);
 }
 
 void TouchController::pointerDown(int pointerId,float x,float y,GameState& state) {
     for(auto& pointer:pointers_) {
-        if(pointer.active && pointer.id==pointerId) {
+        if(pointer.active&&pointer.id==pointerId) {
             updatePointer(pointer,x,y,state);
             return;
         }
@@ -58,6 +89,13 @@ void TouchController::pointerDown(int pointerId,float x,float y,GameState& state
     for(auto& pointer:pointers_) {
         if(!pointer.active) {
             pointer.id=pointerId;
+            pointer.active=true;
+            const float dx=(x-kStickCenterX)*aspect_;
+            const float dy=y-kStickCenterY;
+            bool stickAlreadyHeld=false;
+            for(const auto& other:pointers_)
+                if(other.active&&other.joystick)stickAlreadyHeld=true;
+            pointer.joystick=!stickAlreadyHeld&&dx*dx+dy*dy<=0.20F*0.20F;
             updatePointer(pointer,x,y,state);
             return;
         }
@@ -66,7 +104,7 @@ void TouchController::pointerDown(int pointerId,float x,float y,GameState& state
 
 void TouchController::pointerMove(int pointerId,float x,float y,GameState& state) {
     for(auto& pointer:pointers_) {
-        if(pointer.active && pointer.id==pointerId) {
+        if(pointer.active&&pointer.id==pointerId) {
             updatePointer(pointer,x,y,state);
             return;
         }
@@ -75,8 +113,9 @@ void TouchController::pointerMove(int pointerId,float x,float y,GameState& state
 
 void TouchController::pointerUp(int pointerId,GameState& state) {
     for(auto& pointer:pointers_) {
-        if(pointer.active && pointer.id==pointerId) {
+        if(pointer.active&&pointer.id==pointerId) {
             pointer={};
+            syncJoystick(state);
             syncActions(state);
             return;
         }
@@ -84,7 +123,8 @@ void TouchController::pointerUp(int pointerId,GameState& state) {
 }
 
 void TouchController::cancelAll(GameState& state) {
-    for(auto& pointer:pointers_) pointer={};
+    for(auto& pointer:pointers_)pointer={};
+    state.setMoveVector(0.0F,0.0F);
     syncActions(state);
 }
 
