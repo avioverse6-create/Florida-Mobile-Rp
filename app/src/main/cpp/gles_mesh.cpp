@@ -30,21 +30,28 @@ GLuint createProgram(std::string* error) {
     static constexpr char vertexSource[] = R"(#version 300 es
 layout(location = 0) in vec3 aPosition;
 layout(location = 1) in vec3 aNormal;
+layout(location = 2) in vec2 aUv;
 uniform mat4 uMvp;
 out float vLight;
+out vec2 vUv;
 void main() {
     vec3 n = normalize(aNormal);
     vec3 lightDir = normalize(vec3(-0.35, 0.75, 0.55));
     vLight = 0.28 + 0.72 * max(dot(n, lightDir), 0.0);
+    vUv = aUv;
     gl_Position = uMvp * vec4(aPosition, 1.0);
 })";
     static constexpr char fragmentSource[] = R"(#version 300 es
 precision mediump float;
 in float vLight;
+in vec2 vUv;
 uniform vec3 uTint;
+uniform sampler2D uTexture;
+uniform int uUseTexture;
 out vec4 outColor;
 void main() {
-    outColor = vec4(uTint * vLight, 1.0);
+    vec4 texel = (uUseTexture != 0) ? texture(uTexture, vUv) : vec4(1.0);
+    outColor = vec4(uTint * texel.rgb * vLight, texel.a);
 })";
     const GLuint vs = compileShader(GL_VERTEX_SHADER, vertexSource, error);
     if (!vs) return 0;
@@ -110,7 +117,9 @@ bool GlesMesh::upload(const std::vector<MeshVertex>& vertices,
     if (!program_) { reset(); return false; }
     mvpLocation_ = glGetUniformLocation(program_, "uMvp");
     tintLocation_ = glGetUniformLocation(program_, "uTint");
-    if (mvpLocation_ < 0 || tintLocation_ < 0) {
+    textureLocation_ = glGetUniformLocation(program_, "uTexture");
+    useTextureLocation_ = glGetUniformLocation(program_, "uUseTexture");
+    if (mvpLocation_ < 0 || tintLocation_ < 0 || textureLocation_ < 0 || useTextureLocation_ < 0) {
         if (error) *error = "Required mesh shader uniforms are unavailable";
         reset();
         return false;
@@ -140,6 +149,9 @@ bool GlesMesh::upload(const std::vector<MeshVertex>& vertices,
     glEnableVertexAttribArray(1);
     glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, sizeof(MeshVertex),
                           reinterpret_cast<const void*>(offsetof(MeshVertex, normal)));
+    glEnableVertexAttribArray(2);
+    glVertexAttribPointer(2, 2, GL_FLOAT, GL_FALSE, sizeof(MeshVertex),
+                          reinterpret_cast<const void*>(offsetof(MeshVertex, uv)));
     glBindVertexArray(0);
 
     const GLenum glError = glGetError();
@@ -155,11 +167,15 @@ bool GlesMesh::upload(const std::vector<MeshVertex>& vertices,
 }
 
 void GlesMesh::draw(const std::array<float, 16>& mvp,
-                    const std::array<float, 3>& tint) const {
+                    const std::array<float, 3>& tint, GLuint texture) const {
     if (!ready()) return;
     glUseProgram(program_);
     glUniformMatrix4fv(mvpLocation_, 1, GL_FALSE, mvp.data());
     glUniform3fv(tintLocation_, 1, tint.data());
+    glUniform1i(textureLocation_, 0);
+    glUniform1i(useTextureLocation_, texture != 0 ? 1 : 0);
+    glActiveTexture(GL_TEXTURE0);
+    glBindTexture(GL_TEXTURE_2D, texture);
     glBindVertexArray(vao_);
     if (ranges_.empty()) {
         glDrawElements(GL_TRIANGLES, indexCount_, GL_UNSIGNED_INT, nullptr);
@@ -172,6 +188,7 @@ void GlesMesh::draw(const std::array<float, 16>& mvp,
         }
     }
     glBindVertexArray(0);
+    if (texture != 0) glBindTexture(GL_TEXTURE_2D, 0);
 }
 
 void GlesMesh::reset() {
@@ -180,7 +197,7 @@ void GlesMesh::reset() {
     if (vao_) glDeleteVertexArrays(1, &vao_);
     if (program_) glDeleteProgram(program_);
     indexBuffer_ = vertexBuffer_ = vao_ = program_ = 0;
-    mvpLocation_ = tintLocation_ = -1;
+    mvpLocation_ = tintLocation_ = textureLocation_ = useTextureLocation_ = -1;
     indexCount_ = 0;
     ranges_.clear();
 }
