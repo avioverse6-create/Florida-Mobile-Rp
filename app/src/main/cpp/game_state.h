@@ -30,8 +30,8 @@ struct CameraState {
 
 struct HudState {
     std::int32_t money = 4000;
-    std::int32_t displayedMoney = 4000;
-    float moneyAnimation = 1.0F;
+    std::int32_t displayedMoney = 0;
+    float moneyAnimation = 0.0F;
     std::uint32_t gameMinutes = 8U * 60U;
     bool showRadar = true;
 };
