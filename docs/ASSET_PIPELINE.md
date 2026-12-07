@@ -19,7 +19,8 @@ The native asset layer contains defensive binary readers and early conversion/re
 - ModelAssetLoader joins the catalog, DFF/TXD decoders, MaterialResolver and DffMeshBuilder into one worker-thread CPU import operation.
 - ModelCache runs bounded worker threads, deduplicates model-ID requests, stores completed CPU models with LRU eviction, exposes completion notifications, and permits retry after failure. The archive store must remain immutable and alive while workers run.
 - WorldAssetResolver can prefetch visible placements into ModelCache, using the model ID as the shared cache key so repeated placements do not decode duplicate copies.
-- IDE/IPL parsing, placement resolution and spatial visibility selection provide CPU-side world-loading foundations.
+- AndroidGameData reads an APK-packaged manifest and loads listed IMG/IDE/IPL assets without scanning external storage; it builds the world database, spatial streamer and placement resolver. Native startup performs this load on a background thread.
+- WorldSceneRenderer requests nearby placement models, uploads completed CPU models to GLES within a per-frame budget and submits exterior placements.
 
 These components are not yet a complete GTA asset pipeline. The TXD decoder has unverified native-header assumptions; material-name resolution and basic GPU texture binding exist but need fixture validation; alpha/blend states and additional UV sets are incomplete; COL coverage is preliminary; IFP animation parsing and real game-file validation are outstanding.
 
@@ -32,7 +33,7 @@ These components are not yet a complete GTA asset pipeline. The TXD decoder has 
 5. Expand COL support across collision format versions and validate broad-phase bounds.
 6. Parse IFP animation hierarchy and keyframes; validate WMOTR1 skeleton compatibility.
 7. Extend IDE/IPL parsing to all record types and connect it to asset catalog and region streamer.
-8. Connect WorldSceneRenderer and GlesModelCache to the Android JNI frame loop once archive and world data loading are available.
+8. Supply the actual legally obtained San Andreas IMG/IDE/IPL data in the APK manifest and validate the first rendered world; the JNI frame loop and background packaged-data loader are now connected.
 9. Add byte-based GPU residency budgets, texture streaming and LOD selection; validate placement quaternion conventions against known world objects.
 
 ## Safety and robustness requirements
