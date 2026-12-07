@@ -12,7 +12,7 @@ The native asset layer contains defensive binary readers and early conversion/re
 - GlesTexture uploads decoded RGBA data to GLES3 and generates mipmaps.
 - GlesModel uploads one CPU LoadedModel, deduplicates referenced TXD texture uploads and supplies material-indexed texture/tint arrays to GlesMesh.
 - GlesModelCache moves completed CPU models to GLES resources on the render thread with a per-frame upload budget and bounded LRU residency.
-- WorldSceneRenderer builds perspective/view/model matrices and submits visible exterior IPL placements through the GPU model cache.
+- WorldSceneRenderer requests nearby placement models through WorldAssetResolver, pumps a bounded number of CPU-to-GPU uploads, builds perspective/view/model matrices and submits visible exterior IPL placements through the GPU model cache.
 - MaterialResolver matches DFF texture and mask names to decoded TXD entries (case-insensitive, extension-insensitive), returns material tints and dictionary indices, and reports unresolved names. ModelAssetLoader stores these resolved material tables with the CPU mesh.
 - TxdDecoder currently targets a common D3D9 native-texture layout and DXT1/DXT3/DXT5 top-mip decoding. Its platform/header assumptions are not validated against real game fixtures.
 - ArchiveStore owns the byte buffers for registered IMG archives and exposes bounds-checked entry views; AssetCatalog indexes those archives.
