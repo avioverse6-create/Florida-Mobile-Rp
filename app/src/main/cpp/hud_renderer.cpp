@@ -78,7 +78,8 @@ Glyph glyph(char c) {
 
 class Batch {
 public:
-    std::vector<Vertex> v;
+    explicit Batch(std::vector<Vertex>& output) : v(output) {}
+    std::vector<Vertex>& v;
     void quad(float x,float y,float w,float h,float r,float g,float b,float a=1) {
         const Vertex p0{x,y,r,g,b,a}, p1{x+w,y,r,g,b,a};
         const Vertex p2{x+w,y+h,r,g,b,a}, p3{x,y+h,r,g,b,a};
@@ -139,12 +140,21 @@ bool HudRenderer::initialize() {
     if(linked!=GL_TRUE) { glDeleteProgram(program_); program_=0; return false; }
     viewportLocation_=glGetUniformLocation(program_,"uViewport");
     glGenBuffers(1,&vertexBuffer_);
-    return vertexBuffer_!=0;
+    if(vertexBuffer_==0) {
+        glDeleteProgram(program_);
+        program_=0;
+        viewportLocation_=-1;
+        return false;
+    }
+    return true;
 }
 
 void HudRenderer::draw(const HudState& hud,const PlayerState& player,int width,int height) {
     if(width<=0||height<=0||!initialize()) return;
-    Batch b;
+    static thread_local std::vector<Vertex> frameVertices;
+    frameVertices.clear();
+    if(frameVertices.capacity()<8192) frameVertices.reserve(8192);
+    Batch b(frameVertices);
     const float scale=std::clamp(width/420.0F,0.72F,1.25F);
     const float radarR=68.0F*scale;
     const float rx=radarR+19.0F*scale, ry=height-radarR-20.0F*scale;
