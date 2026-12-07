@@ -328,7 +328,7 @@ void HudRenderer::draw(const HudState& hud,const PlayerState& player,int width,i
     bar(b,panelX+29.0F*scale,106.0F*scale,116.0F*scale,player.armor/100.0F,0.25F,0.58F,0.92F);
 
     // Left floating analog stick. The thumb knob follows the live input vector.
-    const float stickX=width*0.17F,stickY=height*0.78F;
+    const float stickX=width*0.17F,stickY=height*0.74F;
     const float stickR=std::min(width,height)*0.14F;
     b.circle(stickX,stickY,stickR,0.025F,0.035F,0.045F,0.30F);
     b.ring(stickX,stickY,stickR,2.0F*scale,0.88F,0.90F,0.92F,0.42F);
