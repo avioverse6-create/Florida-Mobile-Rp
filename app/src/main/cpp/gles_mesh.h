@@ -25,7 +25,8 @@ public:
                 const std::vector<MeshRange>& ranges,
                 std::string* error = nullptr);
     void draw(const std::array<float, 16>& mvp,
-              const std::array<float, 3>& tint = {1.0F, 1.0F, 1.0F}) const;
+              const std::array<float, 3>& tint = {1.0F, 1.0F, 1.0F},
+              GLuint texture = 0) const;
     void reset();
 
     bool ready() const { return program_ != 0 && vao_ != 0 && indexCount_ != 0; }
@@ -37,6 +38,8 @@ private:
     GLuint indexBuffer_ = 0;
     GLint mvpLocation_ = -1;
     GLint tintLocation_ = -1;
+    GLint textureLocation_ = -1;
+    GLint useTextureLocation_ = -1;
     GLsizei indexCount_ = 0;
     std::vector<MeshRange> ranges_;
 };
