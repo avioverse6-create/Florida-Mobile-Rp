@@ -6,6 +6,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <vector>
+#include <unordered_map>
 
 namespace florida::world {
 
@@ -28,6 +29,7 @@ private:
     float regionSize_;
     int radius_;
     std::vector<WorldRegion> regions_;
+    std::unordered_map<std::uint64_t, std::size_t> regionLookup_;
     std::vector<std::array<float, 2>> placementPositions_;
     static std::int32_t cell(float value, float size);
 };
