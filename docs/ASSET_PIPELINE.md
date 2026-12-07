@@ -10,7 +10,10 @@ The native asset layer contains defensive binary readers and early conversion/re
 - DffMeshBuilder composes parent frame transforms, transforms normals using the inverse-transpose basis when invertible, generates missing normals, and groups triangle indices into contiguous per-material ranges.
 - GlesMesh uploads indexed meshes and exposes material-indexed draw submission. The caller supplies GPU texture IDs and RGB tints for each material.
 - GlesTexture uploads decoded RGBA data to GLES3 and generates mipmaps.
-- MaterialResolver matches DFF texture and mask names to decoded TXD entries (case-insensitive, extension-insensitive), returns material tints and dictionary indices, and reports unresolved names.
+- GlesModel uploads one CPU LoadedModel, deduplicates referenced TXD texture uploads and supplies material-indexed texture/tint arrays to GlesMesh.
+- GlesModelCache moves completed CPU models to GLES resources on the render thread with a per-frame upload budget and bounded LRU residency.
+- WorldSceneRenderer builds perspective/view/model matrices and submits visible exterior IPL placements through the GPU model cache.
+- MaterialResolver matches DFF texture and mask names to decoded TXD entries (case-insensitive, extension-insensitive), returns material tints and dictionary indices, and reports unresolved names. ModelAssetLoader stores these resolved material tables with the CPU mesh.
 - TxdDecoder currently targets a common D3D9 native-texture layout and DXT1/DXT3/DXT5 top-mip decoding. Its platform/header assumptions are not validated against real game fixtures.
 - ArchiveStore owns the byte buffers for registered IMG archives and exposes bounds-checked entry views; AssetCatalog indexes those archives.
 - ModelAssetLoader joins the catalog, DFF/TXD decoders, MaterialResolver and DffMeshBuilder into one worker-thread CPU import operation.
@@ -24,13 +27,13 @@ These components are not yet a complete GTA asset pipeline. The TXD decoder has 
 
 1. Add representative original-game binary fixtures and parser tests for IMG, DFF, TXD and COL.
 2. Validate RenderWare frame matrix conventions and parent hierarchy results against known models.
-3. Feed MaterialResolver results into a per-model GPU material table and upload only matched texture entries.
+3. Validate per-model material-to-texture bindings against real game dictionaries, including masks and alpha/blend modes.
 4. Add alpha testing/blending, material surface properties and texture filtering policy.
 5. Expand COL support across collision format versions and validate broad-phase bounds.
 6. Parse IFP animation hierarchy and keyframes; validate WMOTR1 skeleton compatibility.
 7. Extend IDE/IPL parsing to all record types and connect it to asset catalog and region streamer.
-8. Upload decoded meshes/textures on the GL thread; render streamed world regions with memory budgets, LOD and asynchronous IO.
-9. Upload completed CPU models on the GL thread and keep GPU residency synchronized with cache eviction.
+8. Connect WorldSceneRenderer and GlesModelCache to the Android JNI frame loop once archive and world data loading are available.
+9. Add byte-based GPU residency budgets, texture streaming and LOD selection; validate placement quaternion conventions against known world objects.
 
 ## Safety and robustness requirements
 
