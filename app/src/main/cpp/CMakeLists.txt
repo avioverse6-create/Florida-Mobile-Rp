@@ -21,6 +21,7 @@ add_library(florida_native SHARED
     world_asset_resolver.cpp
     asset_catalog.cpp
     archive_store.cpp
+    model_asset_loader.cpp
 )
 
 target_compile_features(florida_native PRIVATE cxx_std_20)
