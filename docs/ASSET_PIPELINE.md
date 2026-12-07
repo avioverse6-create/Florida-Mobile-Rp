@@ -21,6 +21,7 @@ The native asset layer contains defensive binary readers and early conversion/re
 - WorldAssetResolver can prefetch visible placements into ModelCache, using the model ID as the shared cache key so repeated placements do not decode duplicate copies.
 - AndroidGameData reads an APK-packaged manifest and loads listed IMG/IDE/IPL assets without scanning external storage; it builds the world database, spatial streamer and placement resolver. Native startup performs this load on a background thread.
 - WorldSceneRenderer requests nearby placement models, uploads completed CPU models to GLES within a per-frame budget and submits exterior placements.
+- HudRenderer draws a GLES3 screen-space overlay after the world pass: circular radar frame/grid and heading marker, animated cash counter, game clock, health/armor bars, weapon placeholder, movement pad and action-button rings. TouchController aggregates all active pointers before updating action state, preventing one pointer-up from releasing another finger's held action.
 
 These components are not yet a complete GTA asset pipeline. The TXD decoder has unverified native-header assumptions; material-name resolution and basic GPU texture binding exist but need fixture validation; alpha/blend states and additional UV sets are incomplete; COL coverage is preliminary; IFP animation parsing and real game-file validation are outstanding.
 
@@ -48,4 +49,4 @@ These components are not yet a complete GTA asset pipeline. The TXD decoder has 
 
 ## Current integration boundary
 
-The native Android frame callback now invokes WorldSceneRenderer when AndroidGameData reports a valid packaged world. The committed APK manifest is only a template and contains no original San Andreas files, so no world is currently rendered. Character rendering, HUD rendering and real-file parser validation remain outstanding. No original San Andreas asset set has been imported and validated, and no APK/Gradle/CMake/CI build has been run.
+The native Android frame callback now invokes WorldSceneRenderer when AndroidGameData reports a valid packaged world. The committed APK manifest is only a template and contains no original San Andreas files, so no world is currently rendered. Character rendering, real map/weapon HUD artwork, and real-file parser validation remain outstanding. The currently rendered radar is only a procedural grid/frame with a player heading marker; it is not a street map and does not yet consume map tiles. No original San Andreas asset set has been imported and validated, and no APK/Gradle/CMake/CI build has been run.
