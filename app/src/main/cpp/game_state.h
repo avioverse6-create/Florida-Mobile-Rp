@@ -10,10 +10,10 @@ enum class Action : std::uint8_t {
 };
 
 struct PlayerState {
-    float x = 0.0F;
-    float y = 0.0F;
-    float z = 0.0F;
-    float heading = 0.0F;
+    float x = 1752.6039F;
+    float y = -1894.1559F;
+    float z = 13.5574F;
+    float heading = 270.0F;
     float moveInputX = 0.0F;
     float moveInputY = 0.0F;
     float health = 100.0F;
@@ -40,7 +40,7 @@ struct HudState {
 
 class GameState {
 public:
-    GameState() = default;
+    GameState();
     void setAction(Action action, bool pressed);
     void setMoveVector(float x, float y);
     void update(float deltaSeconds);
