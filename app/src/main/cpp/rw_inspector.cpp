@@ -13,7 +13,7 @@ void countChunks(const RwChunk& chunk, RwInspection& out) {
     ++out.chunkCount;
     switch (chunk.type) {
         case kClump: ++out.clumps; break;
-        case kFrameList: ++out.frames; break;
+        case kFrameList: ++out.frameLists; break;
         case kGeometry: ++out.geometries; break;
         case kAtomic: ++out.atomics; break;
         case kMaterial: ++out.materials; break;
@@ -33,7 +33,7 @@ bool RwInspector::inspect(std::span<const std::byte> bytes, RwInspection& result
     for (const auto& root : roots) countChunks(root, result);
     result.looksLikeDff = result.clumps > 0U &&
                           result.geometries > 0U &&
-                          result.frames > 0U;
+                          result.frameLists > 0U;
     if (!result.looksLikeDff && error)
         *error = "RenderWare stream parsed, but expected DFF clump/frame/geometry chunks were not found";
     return result.looksLikeDff;
