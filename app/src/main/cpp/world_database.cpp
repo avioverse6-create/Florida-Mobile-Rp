@@ -5,6 +5,8 @@
 #include <cmath>
 #include <cstdlib>
 #include <sstream>
+#include <cstring>
+#include <cstdint>
 #include <string>
 #include <vector>
 
@@ -123,6 +125,61 @@ bool WorldDatabase::parseIpl(std::string_view text, std::string_view interior,
     }
     report.placements += added;
     return added > 0U;
+}
+
+
+bool WorldDatabase::parseBinaryIpl(std::span<const std::byte> bytes,
+    std::string_view source,WorldParseReport& report) {
+    constexpr std::size_t kHeaderSize=76U;
+    constexpr std::size_t kInstanceSize=40U;
+    constexpr std::uint32_t kMaxInstances=5'000'000U;
+    if(bytes.size()<kHeaderSize||
+       std::memcmp(bytes.data(),"bnry",4U)!=0) {
+        report.warnings.push_back("Skipped non-binary or truncated IPL: "+std::string(source));
+        return false;
+    }
+    const auto readU32=[&](std::size_t offset,std::uint32_t& value)->bool {
+        if(offset>bytes.size()||bytes.size()-offset<4U)return false;
+        std::memcpy(&value,bytes.data()+offset,4U);
+        return true;
+    };
+    std::uint32_t instanceCount=0,instanceOffset=0;
+    if(!readU32(4U,instanceCount)||!readU32(28U,instanceOffset)||
+       instanceCount>kMaxInstances||instanceOffset<kHeaderSize||
+       instanceOffset>bytes.size()||
+       static_cast<std::uint64_t>(instanceCount)*kInstanceSize>
+           static_cast<std::uint64_t>(bytes.size()-instanceOffset)) {
+        report.warnings.push_back("Invalid binary IPL instance table: "+std::string(source));
+        return false;
+    }
+    std::size_t added=0;
+    for(std::uint32_t i=0;i<instanceCount;++i) {
+        const std::size_t base=static_cast<std::size_t>(instanceOffset)+
+            static_cast<std::size_t>(i)*kInstanceSize;
+        float values[7]{};
+        std::int32_t modelId=-1,interior=0,lod=-1;
+        std::memcpy(values,bytes.data()+base,sizeof(values));
+        std::memcpy(&modelId,bytes.data()+base+28U,4U);
+        std::memcpy(&interior,bytes.data()+base+32U,4U);
+        std::memcpy(&lod,bytes.data()+base+36U,4U);
+        bool valid=modelId>=0;
+        for(float value:values)valid=valid&&std::isfinite(value);
+        if(!valid) {
+            ++report.skippedLines;
+            continue;
+        }
+        ObjectPlacement p;
+        p.modelId=modelId;
+        if(interior!=0)p.interior=std::to_string(interior);
+        p.x=values[0];p.y=values[1];p.z=values[2];
+        p.rotationX=values[3];p.rotationY=values[4];
+        p.rotationZ=values[5];p.rotationW=values[6];
+        p.flags=static_cast<std::uint8_t>(lod<0?0:1);
+        placements_.push_back(std::move(p));
+        ++added;
+    }
+    report.placements+=added;
+    return added>0U;
 }
 
 const ModelDefinition* WorldDatabase::findModel(std::int32_t id) const {
