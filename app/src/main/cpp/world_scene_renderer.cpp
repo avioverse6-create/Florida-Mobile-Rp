@@ -91,6 +91,8 @@ SceneRenderStats WorldSceneRenderer::render(
     std::size_t placementBudget) {
     SceneRenderStats stats;
     if(viewportWidth<=0||viewportHeight<=0)return stats;
+    stats.queuedModels=assetResolver.requestVisibleModels(
+        streamer,camera.x,camera.y,cpuCache,1400.0F,placementBudget);
     stats.gpuUploads=gpuCache.processUploads(cpuCache,uploadBudget);
 
     const float aspect=static_cast<float>(viewportWidth)/static_cast<float>(viewportHeight);
