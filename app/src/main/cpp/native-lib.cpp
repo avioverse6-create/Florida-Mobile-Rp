@@ -131,6 +131,7 @@ Java_com_floridamobilerp_MainActivity_nativeTouch(
     if(g_surfaceWidth<=0||g_surfaceHeight<=0)return;
     const float nx=x/static_cast<float>(g_surfaceWidth);
     const float ny=y/static_cast<float>(g_surfaceHeight);
+    g_touchController.setViewport(g_surfaceWidth.load(),g_surfaceHeight.load());
     std::lock_guard lock(g_gameStateMutex);
     switch(action) {
         case 0: case 5:
