@@ -107,6 +107,15 @@ public:
             v.insert(v.end(),{p0,p1,p2,p0,p2,p3});
         }
     }
+    void line(float x1,float y1,float x2,float y2,float thickness,float r,float g,float b,float a=1) {
+        const float dx=x2-x1,dy=y2-y1;
+        const float len=std::sqrt(dx*dx+dy*dy);
+        if(len<0.001F)return;
+        const float nx=-dy/len*thickness*0.5F,ny=dx/len*thickness*0.5F;
+        const Vertex p0{x1+nx,y1+ny,r,g,b,a},p1{x2+nx,y2+ny,r,g,b,a};
+        const Vertex p2{x2-nx,y2-ny,r,g,b,a},p3{x1-nx,y1-ny,r,g,b,a};
+        v.insert(v.end(),{p0,p1,p2,p0,p2,p3});
+    }
     void text(const std::string& s,float x,float y,float scale,float r,float g,float b) {
         float cursor=x;
         for(char c:s) {
@@ -172,50 +181,86 @@ void HudRenderer::draw(const HudState& hud,const PlayerState& player,int width,i
         b.ring(px,py,6.0F*scale,1.0F*scale,0.03F,0.03F,0.03F,1);
     }
 
-    // Upper-right classic SA-style money and clock panel.
+    // Definitive-inspired mobile HUD: compact upper-right status stack,
+    // restrained outlines and translucent touch surfaces.
     const float right=width-18.0F*scale;
+    const float panelX=right-156.0F*scale;
+    b.quad(panelX,12.0F*scale,156.0F*scale,111.0F*scale,0.015F,0.018F,0.022F,0.48F);
+    b.quad(panelX,12.0F*scale,2.0F*scale,111.0F*scale,0.72F,0.74F,0.76F,0.58F);
     char money[32]; std::snprintf(money,sizeof(money),"$%d",hud.displayedMoney);
-    const float moneyScale=2.2F*scale;
+    const float moneyScale=2.0F*scale;
     const float moneyWidth=static_cast<float>(std::char_traits<char>::length(money))*6.0F*moneyScale;
-    b.text(money,right-moneyWidth,24.0F*scale,moneyScale,0.25F,0.95F,0.32F);
+    b.text(money,right-moneyWidth,19.0F*scale,moneyScale,0.42F,0.94F,0.48F);
     const unsigned minutes=hud.gameMinutes%1440U;
     char clock[8]; std::snprintf(clock,sizeof(clock),"%02u:%02u",minutes/60U,minutes%60U);
-    const float clockWidth=6.0F*scale*6.0F;
-    b.text(clock,right-clockWidth,48.0F*scale,scale,1,1,1);
-    b.text("HP",right-55.0F*scale,70.0F*scale,scale,1,1,1);
-    bar(b,right-29.0F*scale,70.0F*scale,29.0F*scale,player.health/100.0F,0.9F,0.12F,0.1F);
-    if(player.armor>0) {
-        b.text("AR",right-55.0F*scale,82.0F*scale,scale,0.75F,0.85F,1);
-        bar(b,right-29.0F*scale,82.0F*scale,29.0F*scale,player.armor/100.0F,0.25F,0.55F,0.95F);
-    }
-    b.circle(right-13.0F*scale,108.0F*scale,10.0F*scale,0.12F,0.12F,0.12F,0.9F);
-    b.text("W",right-17.0F*scale,104.0F*scale,scale,1,1,1);
+    b.text(clock,right-36.0F*scale,49.0F*scale,scale,0.94F,0.95F,0.96F);
+    // Weapon silhouette slot, intentionally neutral until real weapon icons are supplied.
+    b.circle(right-13.0F*scale,82.0F*scale,17.0F*scale,0.07F,0.08F,0.09F,0.82F);
+    b.ring(right-13.0F*scale,82.0F*scale,17.0F*scale,1.0F*scale,0.78F,0.80F,0.82F,0.66F);
+    b.quad(right-22.0F*scale,79.0F*scale,18.0F*scale,5.0F*scale,0.78F,0.80F,0.82F,0.95F);
+    b.quad(right-9.0F*scale,75.0F*scale,4.0F*scale,13.0F*scale,0.78F,0.80F,0.82F,0.95F);
+    // Health and armor strips.
+    b.text("HP",panelX+8.0F*scale,91.0F*scale,0.72F*scale,0.94F,0.94F,0.94F);
+    bar(b,panelX+29.0F*scale,92.0F*scale,116.0F*scale,player.health/100.0F,0.86F,0.15F,0.13F);
+    b.text("AR",panelX+8.0F*scale,105.0F*scale,0.72F*scale,0.78F,0.84F,0.9F);
+    bar(b,panelX+29.0F*scale,106.0F*scale,116.0F*scale,player.armor/100.0F,0.25F,0.58F,0.92F);
 
-    // Transparent touch targets: visible enough to teach controls, not opaque over the scene.
-    const float buttonR=25.0F*scale;
-    const std::array<std::array<float,2>,7> buttons{{
-        {{width*0.90F,height*0.25F}}, // fire
-        {{width*0.70F,height*0.25F}}, // aim
-        {{width*0.90F,height*0.55F}}, // punch
-        {{width*0.70F,height*0.55F}}, // camera
-        {{width*0.70F,height*0.86F}}, // jump
-        {{width*0.90F,height*0.86F}}, // sprint
-        {{width*0.52F,height*0.86F}}  // enter vehicle
+    // Left floating analog stick. The thumb knob follows the live input vector.
+    const float stickX=width*0.17F,stickY=height*0.78F;
+    const float stickR=std::min(width,height)*0.14F;
+    b.circle(stickX,stickY,stickR,0.025F,0.035F,0.045F,0.30F);
+    b.ring(stickX,stickY,stickR,2.0F*scale,0.88F,0.90F,0.92F,0.42F);
+    b.ring(stickX,stickY,stickR*0.54F,1.0F*scale,0.86F,0.88F,0.90F,0.20F);
+    const float knobX=stickX+player.moveInputX*stickR*0.58F;
+    const float knobY=stickY-player.moveInputY*stickR*0.58F;
+    b.circle(knobX,knobY,stickR*0.36F,0.72F,0.76F,0.80F,0.26F);
+    b.ring(knobX,knobY,stickR*0.36F,1.5F*scale,0.94F,0.95F,0.96F,0.62F);
+
+    // Right-side action cluster with pictograms instead of debug letters.
+    const float buttonR=std::min(width,height)*0.065F;
+    const std::array<std::array<float,2>,6> buttons{{
+        {{width*0.90F,height*0.68F}}, // fire
+        {{width*0.75F,height*0.68F}}, // aim
+        {{width*0.90F,height*0.48F}}, // punch
+        {{width*0.75F,height*0.48F}}, // camera
+        {{width*0.75F,height*0.88F}}, // jump
+        {{width*0.90F,height*0.88F}}  // sprint
     }};
-    const std::array<const char*,7> labels{{"F","A","P","C","J","S","V"}};
-    for(std::size_t i=0;i<buttons.size();++i) {
-        b.circle(buttons[i][0],buttons[i][1],buttonR,0.035F,0.045F,0.055F,0.48F);
-        b.ring(buttons[i][0],buttons[i][1],buttonR,1.5F*scale,0.9F,0.9F,0.9F,0.7F);
-        b.text(labels[i],buttons[i][0]-2.5F*scale,buttons[i][1]-3.5F*scale,scale,1,1,1);
+    for(const auto& p:buttons) {
+        b.circle(p[0],p[1],buttonR,0.035F,0.045F,0.055F,0.38F);
+        b.ring(p[0],p[1],buttonR,1.6F*scale,0.91F,0.92F,0.94F,0.64F);
     }
-    // Four-way movement pad, separated from the radar.
-    const float dx=width*0.205F, dy=height*0.56F;
-    b.circle(dx,dy,34.0F*scale,0.02F,0.03F,0.04F,0.24F);
-    b.ring(dx,dy,34.0F*scale,1.2F*scale,0.9F,0.9F,0.9F,0.36F);
-    b.quad(dx-3.0F*scale,dy-25.0F*scale,6.0F*scale,17.0F*scale,0.9F,0.9F,0.9F,0.58F);
-    b.quad(dx-3.0F*scale,dy+8.0F*scale,6.0F*scale,17.0F*scale,0.9F,0.9F,0.9F,0.58F);
-    b.quad(dx-25.0F*scale,dy-3.0F*scale,17.0F*scale,6.0F*scale,0.9F,0.9F,0.9F,0.58F);
-    b.quad(dx+8.0F*scale,dy-3.0F*scale,17.0F*scale,6.0F*scale,0.9F,0.9F,0.9F,0.58F);
+    // Fire / aim reticles.
+    const float fx=buttons[0][0],fy=buttons[0][1];
+    b.ring(fx,fy,buttonR*0.42F,1.8F*scale,1,1,1,0.92F);
+    b.line(fx-buttonR*0.72F,fy,fx+buttonR*0.72F,fy,1.3F*scale,1,1,1,0.9F);
+    b.line(fx,fy-buttonR*0.72F,fx,fy+buttonR*0.72F,1.3F*scale,1,1,1,0.9F);
+    const float ax=buttons[1][0],ay=buttons[1][1];
+    b.ring(ax,ay,buttonR*0.50F,2.0F*scale,0.95F,0.95F,0.95F,0.92F);
+    b.circle(ax,ay,2.2F*scale,1,1,1,0.95F);
+    // Punch / melee fist glyph.
+    const float px=buttons[2][0],py=buttons[2][1];
+    b.quad(px-buttonR*0.38F,py-buttonR*0.12F,buttonR*0.70F,buttonR*0.34F,0.94F,0.95F,0.96F,0.92F);
+    b.quad(px-buttonR*0.26F,py-buttonR*0.36F,buttonR*0.14F,buttonR*0.32F,0.94F,0.95F,0.96F,0.92F);
+    b.quad(px-buttonR*0.04F,py-buttonR*0.39F,buttonR*0.14F,buttonR*0.35F,0.94F,0.95F,0.96F,0.92F);
+    b.quad(px+buttonR*0.18F,py-buttonR*0.30F,buttonR*0.14F,buttonR*0.28F,0.94F,0.95F,0.96F,0.92F);
+    // Camera glyph.
+    const float cx=buttons[3][0],cy=buttons[3][1];
+    b.quad(cx-buttonR*0.46F,cy-buttonR*0.27F,buttonR*0.92F,buttonR*0.56F,0.93F,0.94F,0.95F,0.94F);
+    b.circle(cx,cy,buttonR*0.19F,0.08F,0.09F,0.10F,1.0F);
+    b.ring(cx,cy,buttonR*0.19F,1.2F*scale,0.08F,0.09F,0.10F,1.0F);
+    // Jump arrow.
+    const float jx=buttons[4][0],jy=buttons[4][1];
+    b.line(jx,jy+buttonR*0.40F,jx,jy-buttonR*0.35F,2.8F*scale,1,1,1,0.95F);
+    b.line(jx,jy-buttonR*0.35F,jx-buttonR*0.28F,jy-buttonR*0.05F,2.8F*scale,1,1,1,0.95F);
+    b.line(jx,jy-buttonR*0.35F,jx+buttonR*0.28F,jy-buttonR*0.05F,2.8F*scale,1,1,1,0.95F);
+    // Sprint: paired forward chevrons.
+    const float sx=buttons[5][0],sy=buttons[5][1];
+    for(int n=0;n<2;++n) {
+        const float ox=(n-0.5F)*buttonR*0.36F;
+        b.line(sx+ox-buttonR*0.18F,sy-buttonR*0.28F,sx+ox+buttonR*0.18F,sy,2.8F*scale,1,1,1,0.95F);
+        b.line(sx+ox+buttonR*0.18F,sy,sx+ox-buttonR*0.18F,sy+buttonR*0.28F,2.8F*scale,1,1,1,0.95F);
+    }
 
     glUseProgram(program_);
     glUniform2f(viewportLocation_,static_cast<float>(width),static_cast<float>(height));
