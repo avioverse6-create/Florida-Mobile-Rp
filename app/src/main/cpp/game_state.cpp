@@ -53,6 +53,13 @@ void GameState::update(float deltaSeconds) {
     const bool jumpPressed = isActionActive(Action::Jump)
                           && (previousActionMask_ & (1U << static_cast<unsigned>(Action::Jump))) == 0U;
     if (jumpPressed && player_.z <= 0.001F) verticalVelocity_ = kJumpImpulse;
+    const bool cameraPressed = isActionActive(Action::Camera)
+        && (previousActionMask_ & (1U << static_cast<unsigned>(Action::Camera))) == 0U;
+    if (cameraPressed) {
+        if (camera_.followDistance < 4.5F) camera_.followDistance = 5.5F;
+        else if (camera_.followDistance < 6.0F) camera_.followDistance = 7.2F;
+        else camera_.followDistance = 3.8F;
+    }
     verticalVelocity_ -= kGravity * dt;
     player_.z = std::max(0.0F, player_.z + verticalVelocity_ * dt);
     if (player_.z <= 0.0F) verticalVelocity_ = 0.0F;
