@@ -53,6 +53,7 @@ bool readAsset(AAssetManager* manager,const std::string& path,
 }
 
 std::string asText(const std::vector<std::byte>& bytes) {
+    if(bytes.empty())return {};
     return std::string(reinterpret_cast<const char*>(bytes.data()),bytes.size());
 }
 }
@@ -99,7 +100,7 @@ bool AndroidGameData::load(AAssetManager* manager,GameDataLoadReport& report,
         else ++report.archivesLoaded;
     }
 
-    assets::WorldParseReport parseReport;
+    world::WorldParseReport parseReport;
     for(const auto& path:ideFiles) {
         std::vector<std::byte> bytes;
         std::string assetError;
