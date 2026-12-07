@@ -48,4 +48,4 @@ These components are not yet a complete GTA asset pipeline. The TXD decoder has 
 
 ## Current integration boundary
 
-The native Android frame callback does not yet submit world or character draw calls. The asset pipeline currently provides reusable parsing, CPU mesh conversion and GLES resource primitives only. No original San Andreas asset set has been imported and validated, and no APK/Gradle/CMake/CI build has been run.
+The native Android frame callback now invokes WorldSceneRenderer when AndroidGameData reports a valid packaged world. The committed APK manifest is only a template and contains no original San Andreas files, so no world is currently rendered. Character rendering, HUD rendering and real-file parser validation remain outstanding. No original San Andreas asset set has been imported and validated, and no APK/Gradle/CMake/CI build has been run.
