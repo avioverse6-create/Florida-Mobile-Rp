@@ -3,6 +3,7 @@
 #include <android/asset_manager.h>
 
 #include <algorithm>
+#include <cctype>
 #include <cstdint>
 #include <cstring>
 #include <limits>
@@ -14,6 +15,7 @@
 #include <sys/types.h>
 #include <unistd.h>
 #include <utility>
+#include <unordered_set>
 
 namespace florida::platform {
 namespace {
@@ -119,6 +121,49 @@ std::shared_ptr<MappedAsset> mapUncompressedAsset(AAssetManager* manager,
     return mapped;
 }
 
+
+struct DiscoveredFiles {
+    std::vector<std::string> archives;
+    std::vector<std::string> ide;
+    std::vector<std::string> ipl;
+    std::size_t visited = 0;
+};
+
+void scanAssetDirectory(AAssetManager* manager,const std::string& directory,
+    unsigned depth,DiscoveredFiles& files) {
+    constexpr unsigned kMaxDepth=16U;
+    constexpr std::size_t kMaxFiles=100'000U;
+    if(depth>kMaxDepth||files.visited>=kMaxFiles)return;
+    AAssetDir* listing=AAssetManager_openDir(manager,directory.c_str());
+    if(!listing)return;
+    while(const char* item=AAssetDir_getNextFileName(listing)) {
+        if(files.visited>=kMaxFiles)break;
+        const std::string path=directory.empty()?item:directory+"/"+item;
+        ++files.visited;
+        AAsset* asset=AAssetManager_open(manager,path.c_str(),AASSET_MODE_UNKNOWN);
+        if(asset) {
+            AAsset_close(asset);
+            const auto dot=path.find_last_of('.');
+            if(dot==std::string::npos)continue;
+            std::string extension=path.substr(dot);
+            std::transform(extension.begin(),extension.end(),extension.begin(),
+                [](unsigned char ch){return static_cast<char>(std::tolower(ch));});
+            if(extension==".img")files.archives.push_back(path);
+            else if(extension==".ide")files.ide.push_back(path);
+            else if(extension==".ipl")files.ipl.push_back(path);
+        } else {
+            scanAssetDirectory(manager,path,depth+1U,files);
+        }
+    }
+    AAssetDir_close(listing);
+}
+
+void appendUnique(std::vector<std::string>& destination,
+    const std::vector<std::string>& source,std::unordered_set<std::string>& seen) {
+    for(const auto& path:source)
+        if(seen.insert(path).second)destination.push_back(path);
+}
+
 std::string asText(const std::vector<std::byte>& bytes) {
     if(bytes.empty())return {};
     return std::string(reinterpret_cast<const char*>(bytes.data()),bytes.size());
@@ -139,7 +184,7 @@ bool AndroidGameData::load(AAssetManager* manager,GameDataLoadReport& report,
 
     std::istringstream manifest(asText(manifestBytes));
     std::string line;
-    std::vector<std::string> archives,ideFiles,iplFiles;
+    std::vector<std::string> archives,ideFiles,iplFiles,scanRoots;
     while(std::getline(manifest,line)) {
         const auto first=line.find_first_not_of(" \t\r");
         if(first==std::string::npos||line[first]=='#')continue;
@@ -152,9 +197,37 @@ bool AndroidGameData::load(AAssetManager* manager,GameDataLoadReport& report,
         if(type=="img")archives.push_back(path);
         else if(type=="ide")ideFiles.push_back(path);
         else if(type=="ipl")iplFiles.push_back(path);
+        else if(type=="scan")scanRoots.push_back(path);
         else report.warnings.push_back("Unknown manifest asset type: "+type);
     }
 
+
+    DiscoveredFiles discovered;
+    for(const auto& root:scanRoots)scanAssetDirectory(manager,root,0U,discovered);
+    if(discovered.visited>=100'000U)
+        report.warnings.push_back("Asset scan reached the 100,000-entry safety limit");
+    std::unordered_set<std::string> seenArchives(archives.begin(),archives.end());
+    std::unordered_set<std::string> seenIde(ideFiles.begin(),ideFiles.end());
+    std::unordered_set<std::string> seenIpl(iplFiles.begin(),iplFiles.end());
+    appendUnique(archives,discovered.archives,seenArchives);
+    appendUnique(ideFiles,discovered.ide,seenIde);
+    appendUnique(iplFiles,discovered.ipl,seenIpl);
+    const auto byPath=[](const std::string& a,const std::string& b){return a<b;};
+    std::sort(archives.begin(),archives.end(),[](const std::string& a,const std::string& b) {
+        const auto rank=[](const std::string& path) {
+            std::string lower=path;
+            std::transform(lower.begin(),lower.end(),lower.begin(),
+                [](unsigned char c){return static_cast<char>(std::tolower(c));});
+            if(lower.find("gta3.img")!=std::string::npos)return 0;
+            if(lower.find("gta_int.img")!=std::string::npos)return 1;
+            if(lower.find("cutscene.img")!=std::string::npos)return 2;
+            return 3;
+        };
+        const int ra=rank(a),rb=rank(b);
+        return ra==rb?a<b:ra<rb;
+    });
+    std::sort(ideFiles.begin(),ideFiles.end(),byPath);
+    std::sort(iplFiles.begin(),iplFiles.end(),byPath);
     for(const auto& path:archives) {
         std::string assetError;
         auto mapped=mapUncompressedAsset(manager,path,kMaxArchiveBytes,&assetError);
@@ -194,8 +267,12 @@ bool AndroidGameData::load(AAssetManager* manager,GameDataLoadReport& report,
             report.warnings.push_back(assetError);
             continue;
         }
-        if(database_.parseIpl(asText(bytes),{},parseReport))
+        if(bytes.size()>=4U&&std::memcmp(bytes.data(),"bnry",4U)==0) {
+            if(database_.parseBinaryIpl(bytes,path,parseReport))
+                ++report.iplFilesParsed;
+        } else if(database_.parseIpl(asText(bytes),{},parseReport)) {
             ++report.iplFilesParsed;
+        }
     }
 
     // Streaming map chunks are binary IPLs stored inside IMG archives.
