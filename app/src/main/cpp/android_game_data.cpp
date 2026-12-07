@@ -6,6 +6,7 @@
 #include <cstdint>
 #include <limits>
 #include <sstream>
+#include <span>
 #include <string_view>
 #include <memory>
 #include <sys/mman.h>
@@ -101,6 +102,7 @@ std::shared_ptr<MappedAsset> mapUncompressedAsset(AAssetManager* manager,
         return {};
     }
     const std::size_t mappedLength=delta+payloadLength;
+    auto mapped=std::make_shared<MappedAsset>();
     void* address=mmap(nullptr,mappedLength,PROT_READ,MAP_PRIVATE,fd,
                        static_cast<off_t>(alignedStart));
     close(fd);
@@ -108,7 +110,6 @@ std::shared_ptr<MappedAsset> mapUncompressedAsset(AAssetManager* manager,
         if(error)*error="mmap failed for APK asset: "+path;
         return {};
     }
-    auto mapped=std::make_shared<MappedAsset>();
     mapped->address=address;
     mapped->mappedLength=mappedLength;
     mapped->bytes=std::span<const std::byte>(
