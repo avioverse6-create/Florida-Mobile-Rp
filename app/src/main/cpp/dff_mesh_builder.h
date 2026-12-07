@@ -21,11 +21,13 @@ struct MeshRange {
     std::size_t indexCount = 0;
     std::int32_t frameIndex = -1;
     std::int32_t geometryIndex = -1;
+    std::uint32_t materialIndex = 0;
 };
 
 struct MeshBuildReport {
     std::size_t sourceAtomics = 0;
     std::size_t builtMeshes = 0;
+    std::size_t materialRanges = 0;
     std::size_t vertices = 0;
     std::size_t indices = 0;
     std::size_t generatedNormals = 0;
