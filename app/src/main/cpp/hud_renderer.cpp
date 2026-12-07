@@ -303,29 +303,48 @@ void HudRenderer::draw(const HudState& hud,const PlayerState& player,int width,i
         b.ring(rx,ry,7.0F*scale,1.0F*scale,0.02F,0.03F,0.04F,0.95F);
     }
 
-    // Definitive-inspired mobile HUD: compact upper-right status stack,
-    // restrained outlines and translucent touch surfaces.
+    // San Andreas Definitive Edition-style status layout: floating HUD elements,
+    // no opaque panel. Mobile touch controls are drawn separately below.
     const float right=width-18.0F*scale;
-    const float panelX=right-156.0F*scale;
-    b.quad(panelX,12.0F*scale,156.0F*scale,111.0F*scale,0.015F,0.018F,0.022F,0.48F);
-    b.quad(panelX,12.0F*scale,2.0F*scale,111.0F*scale,0.72F,0.74F,0.76F,0.58F);
     char money[32]; std::snprintf(money,sizeof(money),"$%d",hud.displayedMoney);
-    const float moneyScale=2.0F*scale;
+    const float moneyScale=2.25F*scale;
     const float moneyWidth=static_cast<float>(std::char_traits<char>::length(money))*6.0F*moneyScale;
-    b.text(money,right-moneyWidth,19.0F*scale,moneyScale,0.42F,0.94F,0.48F);
+    const float moneyX=right-moneyWidth;
+    // Dark offset gives the bright green cash counter the crisp DE-style edge.
+    b.text(money,moneyX+1.4F*scale,14.4F*scale, moneyScale,0.015F,0.02F,0.02F);
+    b.text(money,moneyX,13.0F*scale,moneyScale,0.40F,0.96F,0.48F);
+
     const unsigned minutes=hud.gameMinutes%1440U;
     char clock[8]; std::snprintf(clock,sizeof(clock),"%02u:%02u",minutes/60U,minutes%60U);
-    b.text(clock,right-36.0F*scale,49.0F*scale,scale,0.94F,0.95F,0.96F);
-    // Weapon silhouette slot, intentionally neutral until real weapon icons are supplied.
-    b.circle(right-13.0F*scale,82.0F*scale,17.0F*scale,0.07F,0.08F,0.09F,0.82F);
-    b.ring(right-13.0F*scale,82.0F*scale,17.0F*scale,1.0F*scale,0.78F,0.80F,0.82F,0.66F);
-    b.quad(right-22.0F*scale,79.0F*scale,18.0F*scale,5.0F*scale,0.78F,0.80F,0.82F,0.95F);
-    b.quad(right-9.0F*scale,75.0F*scale,4.0F*scale,13.0F*scale,0.78F,0.80F,0.82F,0.95F);
-    // Health and armor strips.
-    b.text("HP",panelX+8.0F*scale,91.0F*scale,0.72F*scale,0.94F,0.94F,0.94F);
-    bar(b,panelX+29.0F*scale,92.0F*scale,116.0F*scale,player.health/100.0F,0.86F,0.15F,0.13F);
-    b.text("AR",panelX+8.0F*scale,105.0F*scale,0.72F*scale,0.78F,0.84F,0.9F);
-    bar(b,panelX+29.0F*scale,106.0F*scale,116.0F*scale,player.armor/100.0F,0.25F,0.58F,0.92F);
+    b.text(clock,right-36.0F*scale,43.0F*scale,1.05F*scale,0.015F,0.02F,0.02F);
+    b.text(clock,right-37.0F*scale,42.0F*scale,1.05F*scale,0.96F,0.96F,0.94F);
+
+    // Weapon slot and silhouette; icon art can be replaced by the corresponding
+    // game texture when a licensed asset pack is available.
+    const float weaponX=right-15.0F*scale, weaponY=72.0F*scale;
+    b.circle(weaponX,weaponY,15.0F*scale,0.02F,0.025F,0.03F,0.28F);
+    b.quad(weaponX-10.0F*scale,weaponY-1.5F*scale,19.0F*scale,3.8F*scale,0.93F,0.94F,0.92F,0.98F);
+    b.quad(weaponX-2.0F*scale,weaponY-5.0F*scale,3.5F*scale,12.0F*scale,0.93F,0.94F,0.92F,0.98F);
+
+    // Health and armor bars sit directly beneath the clock/weapon row.
+    const float barW=118.0F*scale, barX=right-barW;
+    b.quad(barX-1.0F*scale,91.0F*scale,barW+2.0F*scale,8.0F*scale,0.01F,0.01F,0.01F,0.78F);
+    bar(b,barX,92.0F*scale,barW,player.health/100.0F,0.88F,0.12F,0.10F);
+    if(player.armor>0.0F) {
+        b.quad(barX-1.0F*scale,103.0F*scale,barW+2.0F*scale,8.0F*scale,0.01F,0.01F,0.01F,0.78F);
+        bar(b,barX,104.0F*scale,barW,player.armor/100.0F,0.24F,0.58F,0.91F);
+    }
+
+    // Wanted level: six-point star indicators, shown only while wanted.
+    const unsigned stars=std::min<unsigned>(hud.wantedLevel,6U);
+    for(unsigned i=0;i<stars;++i) {
+        const float sx=right-(stars-i)*13.0F*scale;
+        const float sy=119.0F*scale, r=5.0F*scale;
+        b.triangle(sx,sy-r,sx-r*0.42F,sy+r*0.45F,sx+r*0.42F,sy+r*0.45F,
+                   1.0F,0.82F,0.18F,1.0F);
+        b.triangle(sx-r*0.9F,sy-r*0.1F,sx+r*0.9F,sy-r*0.1F,sx,sy+r*0.8F,
+                   1.0F,0.82F,0.18F,1.0F);
+    }
 
     // Left floating analog stick. The thumb knob follows the live input vector.
     const float stickX=width*0.17F,stickY=height*0.74F;
