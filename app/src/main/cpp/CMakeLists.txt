@@ -3,6 +3,8 @@ project(florida_native LANGUAGES CXX)
 
 add_library(florida_native SHARED
     native-lib.cpp
+    game_state.cpp
+    touch_controller.cpp
 )
 
 target_compile_features(florida_native PRIVATE cxx_std_20)
