@@ -5,10 +5,10 @@
 namespace florida {
 namespace {
 constexpr float kLeftZone = 0.42F;
+constexpr unsigned kActionCount = 11;
 }
 
 Action TouchController::actionAt(float x, float y) {
-    // Left half is reserved for movement; right-side regions are action buttons.
     if (x < kLeftZone) {
         if (y < 0.30F) return Action::MoveForward;
         if (y > 0.70F) return Action::MoveBackward;
@@ -23,47 +23,65 @@ Action TouchController::actionAt(float x, float y) {
     return Action::EnterVehicle;
 }
 
-void TouchController::updatePointer(Pointer& pointer, float x, float y, GameState& state) {
-    if (pointer.active) state.setAction(pointer.action, false);
-    pointer.action = actionAt(std::clamp(x, 0.0F, 1.0F), std::clamp(y, 0.0F, 1.0F));
-    pointer.active = true;
-    state.setAction(pointer.action, true);
+void TouchController::syncActions(GameState& state) const {
+    // Rebuild the action mask from all active pointers. Releasing one finger
+    // must not cancel an action still held by another finger.
+    for (unsigned action=0; action<kActionCount; ++action) {
+        bool held=false;
+        for (const auto& pointer:pointers_) {
+            if(pointer.active && static_cast<unsigned>(pointer.action)==action) {
+                held=true;
+                break;
+            }
+        }
+        state.setAction(static_cast<Action>(action),held);
+    }
 }
 
-void TouchController::pointerDown(int pointerId, float x, float y, GameState& state) {
-    for (auto& pointer : pointers_) {
-        if (!pointer.active) {
-            pointer.id = pointerId;
-            updatePointer(pointer, x, y, state);
+void TouchController::updatePointer(Pointer& pointer,float x,float y,GameState& state) {
+    pointer.action=actionAt(std::clamp(x,0.0F,1.0F),std::clamp(y,0.0F,1.0F));
+    pointer.active=true;
+    syncActions(state);
+}
+
+void TouchController::pointerDown(int pointerId,float x,float y,GameState& state) {
+    for(auto& pointer:pointers_) {
+        if(pointer.active && pointer.id==pointerId) {
+            updatePointer(pointer,x,y,state);
+            return;
+        }
+    }
+    for(auto& pointer:pointers_) {
+        if(!pointer.active) {
+            pointer.id=pointerId;
+            updatePointer(pointer,x,y,state);
             return;
         }
     }
 }
 
-void TouchController::pointerMove(int pointerId, float x, float y, GameState& state) {
-    for (auto& pointer : pointers_) {
-        if (pointer.active && pointer.id == pointerId) {
-            updatePointer(pointer, x, y, state);
+void TouchController::pointerMove(int pointerId,float x,float y,GameState& state) {
+    for(auto& pointer:pointers_) {
+        if(pointer.active && pointer.id==pointerId) {
+            updatePointer(pointer,x,y,state);
             return;
         }
     }
 }
 
-void TouchController::pointerUp(int pointerId, GameState& state) {
-    for (auto& pointer : pointers_) {
-        if (pointer.active && pointer.id == pointerId) {
-            state.setAction(pointer.action, false);
-            pointer = {};
+void TouchController::pointerUp(int pointerId,GameState& state) {
+    for(auto& pointer:pointers_) {
+        if(pointer.active && pointer.id==pointerId) {
+            pointer={};
+            syncActions(state);
             return;
         }
     }
 }
 
 void TouchController::cancelAll(GameState& state) {
-    for (auto& pointer : pointers_) {
-        if (pointer.active) state.setAction(pointer.action, false);
-        pointer = {};
-    }
+    for(auto& pointer:pointers_) pointer={};
+    syncActions(state);
 }
 
 } // namespace florida
