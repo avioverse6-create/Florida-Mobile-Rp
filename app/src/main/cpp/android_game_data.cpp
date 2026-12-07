@@ -288,7 +288,7 @@ bool AndroidGameData::load(AAssetManager* manager,GameDataLoadReport& report,
 
     std::istringstream manifest(asText(manifestBytes));
     std::string line;
-    std::vector<std::string> archives,ideFiles,iplFiles,scanRoots;
+    std::vector<std::string> archives,ideFiles,iplFiles,scanRoots,radarFiles;
     while(std::getline(manifest,line)) {
         const auto first=line.find_first_not_of(" \t\r");
         if(first==std::string::npos||line[first]=='#')continue;
@@ -302,6 +302,7 @@ bool AndroidGameData::load(AAssetManager* manager,GameDataLoadReport& report,
         else if(type=="ide")ideFiles.push_back(path);
         else if(type=="ipl")iplFiles.push_back(path);
         else if(type=="scan")scanRoots.push_back(path);
+        else if(type=="radar")radarFiles.push_back(path);
         else report.warnings.push_back("Unknown manifest asset type: "+type);
     }
 
@@ -313,9 +314,11 @@ bool AndroidGameData::load(AAssetManager* manager,GameDataLoadReport& report,
     std::unordered_set<std::string> seenArchives(archives.begin(),archives.end());
     std::unordered_set<std::string> seenIde(ideFiles.begin(),ideFiles.end());
     std::unordered_set<std::string> seenIpl(iplFiles.begin(),iplFiles.end());
+    std::unordered_set<std::string> seenRadar(discovered.radarTxd.begin(),discovered.radarTxd.end());
     appendUnique(archives,discovered.archives,seenArchives);
     appendUnique(ideFiles,discovered.ide,seenIde);
     appendUnique(iplFiles,discovered.ipl,seenIpl);
+    appendUnique(discovered.radarTxd,radarFiles,seenRadar);
     std::sort(discovered.radarTxd.begin(),discovered.radarTxd.end());
     const auto byPath=[](const std::string& a,const std::string& b){return a<b;};
     std::sort(archives.begin(),archives.end(),[](const std::string& a,const std::string& b) {
