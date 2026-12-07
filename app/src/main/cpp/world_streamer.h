@@ -1,0 +1,31 @@
+#pragma once
+
+#include "world_database.h"
+
+#include <cstddef>
+#include <cstdint>
+#include <vector>
+
+namespace florida::world {
+
+struct WorldRegion {
+    std::int32_t gridX = 0;
+    std::int32_t gridY = 0;
+    std::vector<std::size_t> placementIndices;
+};
+
+class WorldStreamer {
+public:
+    explicit WorldStreamer(float regionSize = 300.0F, int radius = 2);
+    void rebuild(const std::vector<ObjectPlacement>& placements);
+    std::vector<std::size_t> visiblePlacements(float cameraX, float cameraY) const;
+    std::size_t regionCount() const { return regions_.size(); }
+
+private:
+    float regionSize_;
+    int radius_;
+    std::vector<WorldRegion> regions_;
+    static std::int32_t cell(float value, float size);
+};
+
+} // namespace florida::world
