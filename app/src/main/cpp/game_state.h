@@ -6,7 +6,7 @@ namespace florida {
 
 enum class Action : std::uint8_t {
     MoveForward, MoveBackward, MoveLeft, MoveRight,
-    Sprint, Jump, Punch, Aim, Fire, EnterVehicle, Camera
+    Sprint, Jump, Punch, Aim, Fire, EnterVehicle, Camera, None
 };
 
 struct PlayerState {
