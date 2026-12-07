@@ -2,10 +2,12 @@
 #include <jni.h>
 #include <android/asset_manager_jni.h>
 #include <android/log.h>
+#include <atomic>
 #include <chrono>
 #include <memory>
 #include <mutex>
 #include <string>
+#include <thread>
 
 #include "android_game_data.h"
 #include "game_state.h"
@@ -24,6 +26,8 @@ std::mutex g_gameStateMutex;
 std::unique_ptr<florida::platform::AndroidGameData> g_gameData;
 std::unique_ptr<florida::assets::ModelCache> g_modelCache;
 std::unique_ptr<florida::render::GlesModelCache> g_gpuCache;
+std::thread g_dataLoadThread;
+std::atomic<bool> g_dataLoadFinished{false};
 florida::render::WorldSceneRenderer g_sceneRenderer{};
 auto g_previousFrame = std::chrono::steady_clock::now();
 }
@@ -43,21 +47,26 @@ Java_com_floridamobilerp_GameRenderer_nativeOnSurfaceCreated(
     if(!g_gameData) {
         g_gameData=std::make_unique<florida::platform::AndroidGameData>();
         auto* manager=AAssetManager_fromJava(env,javaAssetManager);
-        florida::platform::GameDataLoadReport report;
-        std::string error;
-        if(g_gameData->load(manager,report,&error)) {
-            g_modelCache=std::make_unique<florida::assets::ModelCache>(
-                g_gameData->archives(),2,128);
-            __android_log_print(ANDROID_LOG_INFO,kLogTag,
-                "Packaged game data loaded: %zu IMG, %zu IDE, %zu IPL, %zu placements",
-                report.archivesLoaded,report.ideFilesParsed,report.iplFilesParsed,
-                report.placements);
-        } else {
-            __android_log_print(ANDROID_LOG_WARN,kLogTag,
-                "World data not ready: %s",error.c_str());
-            for(const auto& warning:report.warnings)
-                __android_log_print(ANDROID_LOG_WARN,kLogTag,"%s",warning.c_str());
-        }
+        auto* data=g_gameData.get();
+        g_dataLoadFinished.store(false,std::memory_order_relaxed);
+        g_dataLoadThread=std::thread([manager,data] {
+            florida::platform::GameDataLoadReport report;
+            std::string error;
+            if(data->load(manager,report,&error)) {
+                g_modelCache=std::make_unique<florida::assets::ModelCache>(
+                    data->archives(),2,128);
+                __android_log_print(ANDROID_LOG_INFO,kLogTag,
+                    "Packaged game data loaded: %zu IMG, %zu IDE, %zu IPL, %zu placements",
+                    report.archivesLoaded,report.ideFilesParsed,report.iplFilesParsed,
+                    report.placements);
+            } else {
+                __android_log_print(ANDROID_LOG_WARN,kLogTag,
+                    "World data not ready: %s",error.c_str());
+                for(const auto& warning:report.warnings)
+                    __android_log_print(ANDROID_LOG_WARN,kLogTag,"%s",warning.c_str());
+            }
+            g_dataLoadFinished.store(true,std::memory_order_release);
+        });
     }
 
     g_previousFrame=std::chrono::steady_clock::now();
@@ -90,7 +99,10 @@ Java_com_floridamobilerp_GameRenderer_nativeOnDrawFrame(JNIEnv*, jobject) {
     }
 
     glClear(GL_COLOR_BUFFER_BIT|GL_DEPTH_BUFFER_BIT);
-    if(g_gameData&&g_gameData->ready()&&g_modelCache&&g_gpuCache&&
+    if(g_dataLoadFinished.load(std::memory_order_acquire)&&g_dataLoadThread.joinable())
+        g_dataLoadThread.join();
+    if(g_dataLoadFinished.load(std::memory_order_acquire)&&
+       g_gameData&&g_gameData->ready()&&g_modelCache&&g_gpuCache&&
        g_surfaceWidth>0&&g_surfaceHeight>0) {
         g_sceneRenderer.render(g_gameData->database(),g_gameData->streamer(),
             g_gameData->resolver(),*g_modelCache,*g_gpuCache,camera,player,
