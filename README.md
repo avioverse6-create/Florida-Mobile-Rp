@@ -11,6 +11,8 @@ The repository contains an Android application shell and the first native gamepl
 - Starting cash of $4,000 with a timed counter-animation in the HUD data model.
 - Multi-pointer Android touch forwarding and a first-pass touch action mapper.
 - HUD anchor definitions for radar, cash, weapon, clock, health and armor.
+- Defensive IMG VER1/VER2 archive directory reader with bounds-checked entry access.
+- RenderWare chunk-tree reader with nested-container parsing and malformed-file checks.
 - World-coordinate-to-radar projection math.
 
 **The game is not yet playable or complete.** The current OpenGL frame still clears the screen; the player, world, HUD artwork, radar texture, animations, and imported assets are not rendered yet. Touch controls currently update native action state, but do not yet drive a visible player in a 3D world.
