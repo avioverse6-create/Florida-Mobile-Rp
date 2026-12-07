@@ -16,6 +16,12 @@ A mobile third-person open-world role-playing game inspired by the requested GTA
 - Initial balance: $4,000, with a visible money-increase animation on first entry.
 - Full San Andreas world/map requested from the IDEbase 3D map, with mobile performance optimization and high-quality texture presentation.
 
+## Current implementation progress
+- Android Kotlin/JNI/OpenGL ES 3.0 shell and native frame loop are present.
+- The first GLES3 HUD pass is rendered every frame, including while world data is unavailable. It includes the animated $4,000 counter, game clock, health/armor bars, procedural radar frame, and touch-control overlays.
+- Multi-touch actions are aggregated across active pointers; movement turns the player, forward/back moves relative to heading, sprint changes speed, jump is edge-triggered, and the camera button cycles three follow distances.
+- IMG assets in the APK can be memory-mapped read-only when packaged uncompressed; IDE/IPL files are read through bounded buffers.
+
 ## Technical investigation / implementation notes
 - The repository initially contained only this README; no engine, build system, source code, or asset pipeline was present at inspection time.
 - IDEbase describes a catalog/viewer/editor with model data, TXD textures, and map placements. Its public description reports 68,657 map placements. The 3D viewer/editor is not, by itself, confirmed to be a downloadable complete game-ready asset pack.
@@ -29,7 +35,7 @@ A mobile third-person open-world role-playing game inspired by the requested GTA
 3. Build world placement database and region-based streaming with distance/LOD culling and memory budgets.
 4. Import WMOTR1 and validate skeleton, idle/walk/run/attack animations.
 5. Implement third-person camera, player controller, and spawn.
-6. Implement HUD layout, radar projection/world map data, and functional touch controls.
+6. Replace the procedural HUD radar with real map tiles and connect combat/vehicle touch actions to their gameplay systems.
 7. Implement player money/health/armor state and the $4,000 first-entry animation.
 8. Profile on target mobile hardware and tune draw distance, LODs, texture sizes, and streaming.
 
