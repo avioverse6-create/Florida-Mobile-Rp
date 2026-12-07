@@ -4,6 +4,7 @@
 #include <android/log.h>
 #include <atomic>
 #include <chrono>
+#include <exception>
 #include <memory>
 #include <mutex>
 #include <string>
@@ -12,6 +13,7 @@
 #include "android_game_data.h"
 #include "game_state.h"
 #include "gles_model_cache.h"
+#include "hud_renderer.h"
 #include "model_cache.h"
 #include "touch_controller.h"
 #include "world_scene_renderer.h"
@@ -29,6 +31,7 @@ std::unique_ptr<florida::render::GlesModelCache> g_gpuCache;
 std::thread g_dataLoadThread;
 std::atomic<bool> g_dataLoadFinished{false};
 florida::render::WorldSceneRenderer g_sceneRenderer{};
+florida::render::HudRenderer g_hudRenderer{};
 auto g_previousFrame = std::chrono::steady_clock::now();
 }
 
@@ -43,6 +46,7 @@ Java_com_floridamobilerp_GameRenderer_nativeOnSurfaceCreated(
     // while this context is current before the cache is recreated.
     if(g_gpuCache)g_gpuCache->reset();
     else g_gpuCache=std::make_unique<florida::render::GlesModelCache>(96);
+    g_hudRenderer.reset();
 
     if(!g_gameData) {
         g_gameData=std::make_unique<florida::platform::AndroidGameData>();
@@ -99,11 +103,13 @@ Java_com_floridamobilerp_GameRenderer_nativeOnDrawFrame(JNIEnv*, jobject) {
 
     florida::CameraState camera;
     florida::PlayerState player;
+    florida::HudState hud;
     {
         std::lock_guard lock(g_gameStateMutex);
         g_gameState.update(dt);
         camera=g_gameState.camera();
         player=g_gameState.player();
+        hud=g_gameState.hud();
     }
 
     glClear(GL_COLOR_BUFFER_BIT|GL_DEPTH_BUFFER_BIT);
@@ -116,6 +122,7 @@ Java_com_floridamobilerp_GameRenderer_nativeOnDrawFrame(JNIEnv*, jobject) {
             g_gameData->resolver(),*g_modelCache,*g_gpuCache,camera,player,
             g_surfaceWidth,g_surfaceHeight,2,1500);
     }
+    g_hudRenderer.draw(hud,player,g_surfaceWidth.load(),g_surfaceHeight.load());
 }
 
 extern "C" JNIEXPORT void JNICALL
