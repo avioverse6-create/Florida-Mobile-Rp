@@ -22,11 +22,21 @@ struct DffVertex {
     std::array<float, 3> position{};
     std::array<float, 3> normal{};
     bool hasNormal = false;
+    std::array<float, 2> uv{};
+    bool hasUv = false;
+};
+
+struct DffMaterial {
+    std::array<std::uint8_t, 4> color{255, 255, 255, 255};
+    std::string textureName;
+    std::string maskName;
+    bool textured = false;
 };
 
 struct DffGeometry {
     std::uint32_t flags = 0;
     std::uint32_t materialCount = 0;
+    std::vector<DffMaterial> materials;
     std::vector<DffVertex> vertices;
     // RenderWare triangle order is retained as v1, v2, material, v3.
     struct Triangle {
