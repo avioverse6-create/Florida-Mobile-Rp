@@ -1,6 +1,7 @@
 package com.floridamobilerp
 
 import android.app.Activity
+import android.content.Context
 import android.opengl.GLSurfaceView
 import android.os.Bundle
 import android.view.MotionEvent
@@ -24,13 +25,13 @@ class MainActivity : Activity() {
                 or View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
                 or View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
         )
-        gameView = GameSurfaceView()
+        gameView = GameSurfaceView(this)
         setContentView(gameView)
     }
 
     override fun onPause() {
+        if (::gameView.isInitialized) gameView.onPause()
         super.onPause()
-        gameView.onPause()
     }
 
     override fun onResume() {
@@ -39,14 +40,14 @@ class MainActivity : Activity() {
     }
 
     override fun dispatchTouchEvent(event: MotionEvent): Boolean {
-        if (::gameView.isInitialized) {
+        if (::gameView.isInitialized && event.pointerCount > 0) {
             val action = event.actionMasked
             if (action == MotionEvent.ACTION_DOWN ||
                 action == MotionEvent.ACTION_MOVE ||
                 action == MotionEvent.ACTION_UP ||
                 action == MotionEvent.ACTION_CANCEL
             ) {
-                nativeTouch(event.x, event.y, action, event.pointerIdAt(0))
+                nativeTouch(event.x, event.y, action, event.getPointerId(0))
             }
         }
         return super.dispatchTouchEvent(event)
@@ -61,19 +62,13 @@ class MainActivity : Activity() {
     }
 }
 
-private class GameSurfaceView : GLSurfaceView {
-    constructor() : super(AppContextHolder.activity)
-
+private class GameSurfaceView(context: Context) : GLSurfaceView(context) {
     init {
         setEGLContextClientVersion(3)
         preserveEGLContextOnPause = true
         setRenderer(GameRenderer())
         renderMode = RENDERMODE_CONTINUOUSLY
     }
-}
-
-private object AppContextHolder {
-    lateinit var activity: Activity
 }
 
 private class GameRenderer : GLSurfaceView.Renderer {
