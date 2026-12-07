@@ -129,3 +129,11 @@ Java_com_floridamobilerp_MainActivity_nativeTouch(
         default:break;
     }
 }
+
+extern "C" JNIEXPORT void JNICALL
+Java_com_floridamobilerp_MainActivity_nativeShutdown(JNIEnv*,jobject) {
+    if(g_dataLoadThread.joinable())g_dataLoadThread.join();
+    g_modelCache.reset();
+    g_gameData.reset();
+    g_dataLoadFinished.store(false,std::memory_order_release);
+}
