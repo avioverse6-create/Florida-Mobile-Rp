@@ -35,9 +35,8 @@ bool GlesModel::upload(const assets::LoadedModel& source,std::string* error) {
         auto texture=std::make_unique<GlesTexture>();
         std::string textureError;
         if(!texture->upload(textureSource,&textureError)) {
-            if(error)*error="Texture '"+textureSource.name+"' upload failed: "+textureError;
-            reset();
-            return false;
+            // Unsupported texture data should not hide otherwise valid geometry.
+            continue;
         }
         const GLuint handle=texture->handle();
         textures_.push_back(std::move(texture));
