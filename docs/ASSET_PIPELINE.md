@@ -30,7 +30,7 @@ These components are not yet a complete GTA asset pipeline. The TXD decoder has 
 1. Add representative original-game binary fixtures and parser tests for IMG, DFF, TXD and COL.
 2. Validate RenderWare frame matrix conventions and parent hierarchy results against known models.
 3. Validate per-model material-to-texture bindings against real game dictionaries, including masks and alpha/blend modes.
-4. Add alpha testing/blending, material surface properties and texture filtering policy.
+4. Basic texture alpha cutout is now applied in the GLES mesh shader; full translucent material blending, depth sorting and surface properties remain outstanding.
 5. Expand COL support across collision format versions and validate broad-phase bounds.
 6. Parse IFP animation hierarchy and keyframes; validate WMOTR1 skeleton compatibility.
 7. Extend IDE/IPL parsing to all record types and connect it to asset catalog and region streamer.
