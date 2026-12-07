@@ -41,6 +41,7 @@ public:
     std::span<const std::byte> read(const AssetLocation& location) const;
     std::span<const std::byte> readEntry(const std::string& archiveName,
                                          const std::string& entryName) const;
+    std::vector<ArchiveEntryView> entriesWithExtension(std::string_view extension) const;
     const AssetCatalog& catalog() const { return catalog_; }
     const ArchiveStoreReport& report() const { return report_; }
     void clear();
