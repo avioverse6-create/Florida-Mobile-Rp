@@ -20,6 +20,7 @@ add_library(florida_native SHARED
     world_streamer.cpp
     world_asset_resolver.cpp
     asset_catalog.cpp
+    archive_store.cpp
 )
 
 target_compile_features(florida_native PRIVATE cxx_std_20)
