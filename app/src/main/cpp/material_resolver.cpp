@@ -7,7 +7,7 @@
 namespace florida::assets {
 namespace {
 std::string key(std::string value) {
-    std::replace(value.begin(),value.end(),'\\\\','/');
+    std::replace(value.begin(),value.end(),'\\','/');
     const auto slash=value.find_last_of('/');
     if(slash!=std::string::npos)value.erase(0,slash+1);
     const auto dot=value.find_last_of('.');
