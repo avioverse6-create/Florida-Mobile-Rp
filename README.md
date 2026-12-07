@@ -48,3 +48,8 @@ The IDEbase 3D viewer is a reference/catalog/editor. A full world requires the a
 ## DFF importer status
 
 The native code now includes an initial bounded RenderWare DFF decoder (`dff_decoder.h/.cpp`). It extracts common clump frame transforms, first-morph-target vertex positions/normals, triangle indices, material counts and atomic references. It is not yet a full GTA San Andreas asset importer: native platform geometry variants, TXD decoding, material texture binding, collision/animation import and GPU rendering remain outstanding. No APK or CI build has been run.
+
+
+## TXD importer status
+
+An initial TXD decoder (`txd_decoder.h/.cpp`) now traverses RenderWare texture dictionaries, extracts common D3D9 native texture metadata, and decodes DXT1/DXT3/DXT5 top mip levels to RGBA. Other native platforms and raster formats are reported as unsupported metadata rather than misinterpreted. Texture-to-material binding and GPU upload are not implemented yet.
