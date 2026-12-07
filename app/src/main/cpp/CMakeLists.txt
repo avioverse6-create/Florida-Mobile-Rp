@@ -7,6 +7,7 @@ add_library(florida_native SHARED
     game_state.cpp
     touch_controller.cpp
     hud_layout.cpp
+    hud_renderer.cpp
     img_archive.cpp
     rw_chunk_reader.cpp
     rw_inspector.cpp
