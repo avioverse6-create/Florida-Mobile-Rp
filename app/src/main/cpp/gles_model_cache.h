@@ -4,6 +4,7 @@
 #include "model_cache.h"
 
 #include <cstddef>
+#include <deque>
 #include <cstdint>
 #include <memory>
 #include <unordered_map>
@@ -35,6 +36,7 @@ private:
     std::uint64_t useCounter_ = 0;
     std::size_t uploadFailures_ = 0;
     std::unordered_map<std::uint64_t,Resident> models_;
+    std::deque<std::uint64_t> pendingUploads_;
 
     void evictIfNeeded();
 };
