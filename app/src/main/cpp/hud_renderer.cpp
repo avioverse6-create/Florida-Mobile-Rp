@@ -13,6 +13,7 @@ namespace florida::render {
 namespace {
 constexpr float kPi = 3.14159265358979323846F;
 struct Vertex { float x, y, r, g, b, a; };
+struct RadarVertex { float x,y,u,v; };
 
 GLuint compile(GLenum type, const char* source) {
     GLuint shader = glCreateShader(type);
@@ -40,6 +41,41 @@ precision mediump float;
 in vec4 vColor;
 out vec4 outColor;
 void main() { outColor = vColor; })";
+
+
+const char* kRadarVertexShader=R"(#version 300 es
+layout(location=0) in vec2 aPosition;
+layout(location=1) in vec2 aUv;
+uniform vec2 uViewport;
+out vec2 vLocal;
+void main() {
+    vec2 p=vec2(aPosition.x/uViewport.x*2.0-1.0,
+                1.0-aPosition.y/uViewport.y*2.0);
+    gl_Position=vec4(p,0.0,1.0);
+    vLocal=aUv*2.0-1.0;
+})";
+const char* kRadarFragmentShader=R"(#version 300 es
+precision highp float;
+in vec2 vLocal;
+uniform sampler2D uRadarAtlas;
+uniform vec2 uPlayerWorld;
+uniform float uHeading;
+uniform float uRange;
+out vec4 outColor;
+void main() {
+    if(dot(vLocal,vLocal)>1.0) discard;
+    float a=radians(uHeading);
+    float c=cos(a),s=sin(a);
+    float wx=uPlayerWorld.x+(vLocal.x*c-vLocal.y*s)*uRange;
+    float wy=uPlayerWorld.y+(-vLocal.x*s-vLocal.y*c)*uRange;
+    vec2 uv=vec2((wx+3000.0)/6000.0,(3000.0-wy)/6000.0);
+    if(any(lessThan(uv,vec2(0.0)))||any(greaterThan(uv,vec2(1.0)))) {
+        outColor=vec4(0.12,0.15,0.16,0.95);
+    } else {
+        vec4 tile=texture(uRadarAtlas,uv);
+        outColor=vec4(tile.rgb,0.96);
+    }
+})";
 
 using Glyph = std::array<unsigned char, 7>;
 Glyph glyph(char c) {
@@ -94,6 +130,9 @@ public:
             const Vertex p1{cx+std::cos(a1)*radius,cy+std::sin(a1)*radius,r,g,b,a};
             v.insert(v.end(),{c,p0,p1});
         }
+    }
+    void triangle(float x1,float y1,float x2,float y2,float x3,float y3,float r,float g,float b,float a=1) {
+        v.insert(v.end(),{{x1,y1,r,g,b,a},{x2,y2,r,g,b,a},{x3,y3,r,g,b,a}});
     }
     void ring(float cx,float cy,float radius,float thickness,float r,float g,float b,float a=1) {
         constexpr int n=36;
@@ -155,6 +194,70 @@ bool HudRenderer::initialize() {
         viewportLocation_=-1;
         return false;
     }
+    glGenBuffers(1,&vertexBuffer_);
+    if(vertexBuffer_==0) {
+        glDeleteProgram(program_);
+        program_=0;
+        viewportLocation_=-1;
+        return false;
+    }
+    return true;
+}
+
+bool HudRenderer::setRadarAtlas(std::uint32_t width,std::uint32_t height,
+    std::span<const std::byte> rgba) {
+    if(radarTexture_)return true;
+    if(width==0U||height==0U||
+       rgba.size()!=static_cast<std::size_t>(width)*height*4U||
+       !initialize())return false;
+    const GLuint vs=compile(GL_VERTEX_SHADER,kRadarVertexShader);
+    const GLuint fs=compile(GL_FRAGMENT_SHADER,kRadarFragmentShader);
+    if(!vs||!fs) {
+        if(vs)glDeleteShader(vs);
+        if(fs)glDeleteShader(fs);
+        return false;
+    }
+    radarProgram_=glCreateProgram();
+    glAttachShader(radarProgram_,vs);
+    glAttachShader(radarProgram_,fs);
+    glLinkProgram(radarProgram_);
+    glDeleteShader(vs);
+    glDeleteShader(fs);
+    GLint linked=GL_FALSE;
+    glGetProgramiv(radarProgram_,GL_LINK_STATUS,&linked);
+    if(linked!=GL_TRUE) {
+        glDeleteProgram(radarProgram_);
+        radarProgram_=0;
+        return false;
+    }
+    radarViewportLocation_=glGetUniformLocation(radarProgram_,"uViewport");
+    radarPlayerLocation_=glGetUniformLocation(radarProgram_,"uPlayerWorld");
+    radarHeadingLocation_=glGetUniformLocation(radarProgram_,"uHeading");
+    radarRangeLocation_=glGetUniformLocation(radarProgram_,"uRange");
+    radarSamplerLocation_=glGetUniformLocation(radarProgram_,"uRadarAtlas");
+    glGenBuffers(1,&radarBuffer_);
+    glGenTextures(1,&radarTexture_);
+    if(!radarBuffer_||!radarTexture_) {
+        if(radarBuffer_)glDeleteBuffers(1,&radarBuffer_);
+        if(radarTexture_)glDeleteTextures(1,&radarTexture_);
+        glDeleteProgram(radarProgram_);
+        radarBuffer_=radarTexture_=radarProgram_=0;
+        return false;
+    }
+    glBindTexture(GL_TEXTURE_2D,radarTexture_);
+    glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MIN_FILTER,GL_LINEAR);
+    glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MAG_FILTER,GL_LINEAR);
+    glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_WRAP_S,GL_CLAMP_TO_EDGE);
+    glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_WRAP_T,GL_CLAMP_TO_EDGE);
+    glPixelStorei(GL_UNPACK_ALIGNMENT,1);
+    glTexImage2D(GL_TEXTURE_2D,0,GL_RGBA8,static_cast<GLsizei>(width),
+        static_cast<GLsizei>(height),0,GL_RGBA,GL_UNSIGNED_BYTE,rgba.data());
+    glPixelStorei(GL_UNPACK_ALIGNMENT,4);
+    glBindTexture(GL_TEXTURE_2D,0);
+    if(glGetError()!=GL_NO_ERROR) {
+        reset();
+        return false;
+    }
     return true;
 }
 
@@ -168,17 +271,43 @@ void HudRenderer::draw(const HudState& hud,const PlayerState& player,int width,i
     const float radarR=68.0F*scale;
     const float rx=radarR+19.0F*scale, ry=height-radarR-20.0F*scale;
     if(hud.showRadar) {
-        b.circle(rx,ry,radarR,0.015F,0.025F,0.03F,0.78F);
-        b.ring(rx,ry,radarR,3.0F*scale,0.85F,0.85F,0.85F,0.92F);
-        b.ring(rx,ry,radarR*0.62F,1.0F*scale,0.45F,0.52F,0.48F,0.42F);
-        b.quad(rx-radarR*0.78F,ry-0.5F*scale,radarR*1.56F,1.0F*scale,0.65F,0.68F,0.62F,0.22F);
-        b.quad(rx-0.5F*scale,ry-radarR*0.78F,1.0F*scale,radarR*1.56F,0.65F,0.68F,0.62F,0.22F);
-        // Player arrow points toward the current heading.
-        const float a=player.heading*kPi/180.0F;
-        const float px=rx+std::sin(a)*radarR*0.18F;
-        const float py=ry-std::cos(a)*radarR*0.18F;
-        b.circle(px,py,4.2F*scale,0.35F,0.95F,0.45F,1);
-        b.ring(px,py,6.0F*scale,1.0F*scale,0.03F,0.03F,0.03F,1);
+        if(radarTexture_&&radarProgram_&&radarBuffer_) {
+            const float r=radarR-2.0F*scale;
+            const RadarVertex mapQuad[]={
+                {rx-r,ry-r,0,0},{rx+r,ry-r,1,0},{rx+r,ry+r,1,1},
+                {rx-r,ry-r,0,0},{rx+r,ry+r,1,1},{rx-r,ry+r,0,1}
+            };
+            glUseProgram(radarProgram_);
+            glUniform2f(radarViewportLocation_,static_cast<float>(width),static_cast<float>(height));
+            glUniform2f(radarPlayerLocation_,player.x,player.y);
+            glUniform1f(radarHeadingLocation_,player.heading);
+            glUniform1f(radarRangeLocation_,245.0F);
+            glUniform1i(radarSamplerLocation_,0);
+            glActiveTexture(GL_TEXTURE0);
+            glBindTexture(GL_TEXTURE_2D,radarTexture_);
+            glBindBuffer(GL_ARRAY_BUFFER,radarBuffer_);
+            glBufferData(GL_ARRAY_BUFFER,sizeof(mapQuad),mapQuad,GL_STREAM_DRAW);
+            glEnableVertexAttribArray(0);glEnableVertexAttribArray(1);
+            glVertexAttribPointer(0,2,GL_FLOAT,GL_FALSE,sizeof(RadarVertex),reinterpret_cast<void*>(0));
+            glVertexAttribPointer(1,2,GL_FLOAT,GL_FALSE,sizeof(RadarVertex),reinterpret_cast<void*>(2*sizeof(float)));
+            glEnable(GL_BLEND);glBlendFunc(GL_SRC_ALPHA,GL_ONE_MINUS_SRC_ALPHA);
+            glDisable(GL_DEPTH_TEST);
+            glDrawArrays(GL_TRIANGLES,0,6);
+            glEnable(GL_DEPTH_TEST);glDisable(GL_BLEND);
+            glDisableVertexAttribArray(0);glDisableVertexAttribArray(1);
+            glBindBuffer(GL_ARRAY_BUFFER,0);glBindTexture(GL_TEXTURE_2D,0);
+            glUseProgram(0);
+        } else {
+            b.circle(rx,ry,radarR,0.015F,0.025F,0.03F,0.78F);
+            b.ring(rx,ry,radarR*0.62F,1.0F*scale,0.45F,0.52F,0.48F,0.42F);
+            b.quad(rx-radarR*0.78F,ry-0.5F*scale,radarR*1.56F,1.0F*scale,0.65F,0.68F,0.62F,0.16F);
+            b.quad(rx-0.5F*scale,ry-radarR*0.78F,1.0F*scale,radarR*1.56F,0.65F,0.68F,0.62F,0.16F);
+        }
+        b.ring(rx,ry,radarR,3.0F*scale,0.86F,0.88F,0.90F,0.92F);
+        // Player arrow stays at the center while the real radar tiles rotate under it.
+        b.triangle(rx,ry-8.0F*scale,rx-5.0F*scale,ry+6.0F*scale,
+            rx+5.0F*scale,ry+6.0F*scale,0.96F,0.98F,1.0F,1.0F);
+        b.ring(rx,ry,7.0F*scale,1.0F*scale,0.02F,0.03F,0.04F,0.95F);
     }
 
     // Definitive-inspired mobile HUD: compact upper-right status stack,
@@ -279,8 +408,13 @@ void HudRenderer::draw(const HudState& hud,const PlayerState& player,int width,i
 
 void HudRenderer::reset() {
     if(vertexBuffer_) glDeleteBuffers(1,&vertexBuffer_);
+    if(radarBuffer_) glDeleteBuffers(1,&radarBuffer_);
+    if(radarTexture_) glDeleteTextures(1,&radarTexture_);
+    if(radarProgram_) glDeleteProgram(radarProgram_);
     if(program_) glDeleteProgram(program_);
-    vertexBuffer_=0; program_=0; viewportLocation_=-1;
+    vertexBuffer_=radarBuffer_=radarTexture_=program_=radarProgram_=0;
+    viewportLocation_=radarViewportLocation_=radarPlayerLocation_=-1;
+    radarHeadingLocation_=radarRangeLocation_=radarSamplerLocation_=-1;
 }
 
 } // namespace florida::render
