@@ -26,11 +26,11 @@ The repository contains an Android application shell and the first native gamepl
 - Combined GLES model resource that uploads indexed geometry and each referenced TXD texture, builds material-indexed GPU bindings, and keeps geometry drawable when an individual texture is unsupported.
 - Render-thread GPU model cache with a per-frame upload budget and bounded LRU residency.
 - Exterior world scene submission path with perspective/view transforms, IPL quaternion placement transforms, distance/placement budgets and model-cache draw submission.
-- APK asset manifest loader for IMG/IDE/IPL files, with background native startup and no external-storage scanning.
+- APK asset manifest loader that recursively discovers packaged IMG/IDE/IPL files under `florida/data/game/`, including binary streamed IPL placements inside IMG archives; background native startup and no external-storage scanning.
 - Preliminary TXD, COL, IDE/IPL, IMG catalog and world-streaming foundations.
 - World-coordinate-to-radar projection math.
 
-**The game is not yet playable or complete.** The JNI frame loop now calls the world scene renderer when valid APK data is loaded, but the committed manifest is only a template and contains no San Andreas archives or map files, so the app still has no world to render. The WMOTR1 player model and skeletal animations are not implemented. The HUD is now drawn by GLES3, but its radar is still a procedural frame/grid rather than the real San Andreas map, the weapon symbol is a placeholder, and attack/aim/fire/vehicle actions are not connected to a character or vehicle runtime yet. Movement, sprint, jump and camera-distance controls update native gameplay state, but there is no rendered player model yet.
+**The game is not yet playable or complete.** The JNI frame loop now calls the world scene renderer when valid APK data is loaded, but the committed manifest scans `florida/data/game/`, but that folder is empty and contains no San Andreas archives or map files, so the app still has no world to render. The WMOTR1 player model and skeletal animations are not implemented. The HUD is now drawn by GLES3, but its radar is still a procedural frame/grid rather than the real San Andreas map, the weapon symbol is a placeholder, and attack/aim/fire/vehicle actions are not connected to a character or vehicle runtime yet. Movement, sprint, jump and camera-distance controls update native gameplay state, but there is no rendered player model yet.
 
 ## Build policy
 
