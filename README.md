@@ -53,3 +53,8 @@ The native code now includes an initial bounded RenderWare DFF decoder (`dff_dec
 ## TXD importer status
 
 An initial TXD decoder (`txd_decoder.h/.cpp`) now traverses RenderWare texture dictionaries, extracts common D3D9 native texture metadata, and decodes DXT1/DXT3/DXT5 top mip levels to RGBA. Other native platforms and raster formats are reported as unsupported metadata rather than misinterpreted. Texture-to-material binding and GPU upload are not implemented yet.
+
+
+## World streaming update
+
+The CPU-side spatial streamer caches placement coordinates, supports radial visibility culling, sorts visible placements nearest-first, and accepts an optional per-frame candidate budget. This is groundwork for mobile-friendly streaming, not GPU rendering: asset loading, per-model draw-distance/LOD selection, asynchronous IO and actual world rendering remain pending.
