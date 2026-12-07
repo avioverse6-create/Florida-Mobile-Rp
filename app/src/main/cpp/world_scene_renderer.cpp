@@ -93,17 +93,17 @@ SceneRenderStats WorldSceneRenderer::render(
     SceneRenderStats stats;
     if(viewportWidth<=0||viewportHeight<=0)return stats;
     stats.queuedModels=assetResolver.requestVisibleModels(
-        streamer,camera.x,camera.y,cpuCache,1400.0F,placementBudget);
+        streamer,camera.x,camera.y,cpuCache,6000.0F,placementBudget);
     stats.gpuUploads=gpuCache.processUploads(cpuCache,uploadBudget);
 
     const float aspect=static_cast<float>(viewportWidth)/static_cast<float>(viewportHeight);
-    const Mat4 projection=perspective(60.0F*kPi/180.0F,aspect,0.15F,1800.0F);
+    const Mat4 projection=perspective(60.0F*kPi/180.0F,aspect,0.15F,6500.0F);
     const std::array<float,3> eye{camera.x,camera.y,camera.z};
     const std::array<float,3> target{player.x,player.y,player.z+1.0F};
     const Mat4 view=lookAt(eye,target);
     const Mat4 viewProjection=multiply(projection,view);
 
-    const auto visible=streamer.visiblePlacements(camera.x,camera.y,1400.0F,placementBudget);
+    const auto visible=streamer.visiblePlacements(camera.x,camera.y,6000.0F,placementBudget);
     const auto& placements=database.placements();
     for(const auto index:visible) {
         if(index>=placements.size())continue;
