@@ -10,6 +10,7 @@ The native asset layer contains defensive binary readers and early conversion/re
 - DffMeshBuilder composes parent frame transforms, transforms normals using the inverse-transpose basis when invertible, generates missing normals, and groups triangle indices into contiguous per-material ranges.
 - GlesMesh uploads indexed meshes and exposes material-indexed draw submission. The caller supplies GPU texture IDs and RGB tints for each material.
 - GlesTexture uploads decoded RGBA data to GLES3 and generates mipmaps.
+- MaterialResolver matches DFF texture and mask names to decoded TXD entries (case-insensitive, extension-insensitive), returns material tints and dictionary indices, and reports unresolved names.
 - TxdDecoder currently targets a common D3D9 native-texture layout and DXT1/DXT3/DXT5 top-mip decoding. Its platform/header assumptions are not validated against real game fixtures.
 - IDE/IPL parsing, IMG asset-name lookup, placement resolution and spatial visibility selection provide CPU-side world-loading foundations.
 
@@ -19,7 +20,7 @@ These components are not yet a complete GTA asset pipeline. The TXD decoder has 
 
 1. Add representative original-game binary fixtures and parser tests for IMG, DFF, TXD and COL.
 2. Validate RenderWare frame matrix conventions and parent hierarchy results against known models.
-3. Connect DFF material texture/mask names to TXD dictionaries and produce stable per-model GPU material tables.
+3. Feed MaterialResolver results into a per-model GPU material table and upload only matched texture entries.
 4. Add alpha testing/blending, material surface properties and texture filtering policy.
 5. Expand COL support across collision format versions and validate broad-phase bounds.
 6. Parse IFP animation hierarchy and keyframes; validate WMOTR1 skeleton compatibility.
