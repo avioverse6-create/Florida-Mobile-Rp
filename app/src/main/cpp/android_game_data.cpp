@@ -154,7 +154,12 @@ void scanAssetDirectory(AAssetManager* manager,const std::string& directory,
             if(extension==".img")files.archives.push_back(path);
             else if(extension==".ide")files.ide.push_back(path);
             else if(extension==".ipl")files.ipl.push_back(path);
-            else if(extension==".txd"&&path.find("radar")!=std::string::npos)files.radarTxd.push_back(path);
+            else if(extension==".txd") {
+                std::string lowerPath=path;
+                std::transform(lowerPath.begin(),lowerPath.end(),lowerPath.begin(),
+                    [](unsigned char c){return static_cast<char>(std::tolower(c));});
+                if(lowerPath.find("radar")!=std::string::npos)files.radarTxd.push_back(path);
+            }
         } else {
             scanAssetDirectory(manager,path,depth+1U,files);
         }
@@ -308,7 +313,6 @@ bool AndroidGameData::load(AAssetManager* manager,GameDataLoadReport& report,
     std::unordered_set<std::string> seenArchives(archives.begin(),archives.end());
     std::unordered_set<std::string> seenIde(ideFiles.begin(),ideFiles.end());
     std::unordered_set<std::string> seenIpl(iplFiles.begin(),iplFiles.end());
-    std::unordered_set<std::string> seenRadar(discovered.radarTxd.begin(),discovered.radarTxd.end());
     appendUnique(archives,discovered.archives,seenArchives);
     appendUnique(ideFiles,discovered.ide,seenIde);
     appendUnique(iplFiles,discovered.ipl,seenIpl);
