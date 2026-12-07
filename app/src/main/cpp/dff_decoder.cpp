@@ -13,6 +13,8 @@ constexpr std::uint32_t kGeometry = 0x0FU;
 constexpr std::uint32_t kClump = 0x10U;
 constexpr std::uint32_t kAtomic = 0x14U;
 constexpr std::uint32_t kMaterialList = 0x08U;
+constexpr std::uint32_t kMaterial = 0x07U;
+constexpr std::uint32_t kTexture = 0x06U;
 constexpr std::uint32_t kMaxFrames = 8192U;
 constexpr std::uint32_t kMaxVertices = 2'000'000U;
 constexpr std::uint32_t kMaxTriangles = 4'000'000U;
@@ -22,6 +24,11 @@ std::uint32_t u32(const std::byte* p) {
         (std::to_integer<std::uint32_t>(p[1]) << 8U) |
         (std::to_integer<std::uint32_t>(p[2]) << 16U) |
         (std::to_integer<std::uint32_t>(p[3]) << 24U);
+}
+std::string fixedString(const std::byte* p, std::size_t size) {
+    std::size_t length = 0;
+    while (length < size && p[length] != std::byte{0}) ++length;
+    return std::string(reinterpret_cast<const char*>(p), length);
 }
 std::uint16_t u16(const std::byte* p) {
     return static_cast<std::uint16_t>(std::to_integer<unsigned>(p[0]) |
@@ -78,6 +85,63 @@ bool decodeFrameList(const RwChunk& chunk, std::span<const std::byte> bytes,
     return true;
 }
 
+bool decodeMaterial(const RwChunk& chunk, std::span<const std::byte> bytes,
+                   DffMaterial& out) {
+    const auto* st = firstChild(chunk, kStruct);
+    if (!st || !payloadFits(*st, bytes.size(), 28U)) return false;
+    const auto* p = bytes.data() + st->payloadOffset;
+    for (std::size_t i = 0; i < 4U; ++i)
+        out.color[i] = static_cast<std::uint8_t>(std::to_integer<unsigned>(p[4U + i]));
+    out.textured = u32(p + 12U) != 0U;
+    if (!out.textured) return true;
+    for (const auto& child : chunk.children) {
+        if (child.type != kTexture) continue;
+        const auto* textureStruct = firstChild(child, kStruct);
+        if (!textureStruct || !payloadFits(*textureStruct, bytes.size(), 68U)) continue;
+        const auto* tp = bytes.data() + textureStruct->payloadOffset;
+        out.textureName = fixedString(tp + 4U, 32U);
+        out.maskName = fixedString(tp + 36U, 32U);
+        break;
+    }
+    return true;
+}
+
+bool decodeMaterialList(const RwChunk& chunk, std::span<const std::byte> bytes,
+                        DffGeometry& geometry) {
+    const auto* st = firstChild(chunk, kStruct);
+    if (!st || !payloadFits(*st, bytes.size(), 4U)) return false;
+    const auto* p = bytes.data() + st->payloadOffset;
+    const std::uint32_t count = u32(p);
+    if (count > 65536U || static_cast<std::uint64_t>(count) * 4U > st->payloadSize - 4U)
+        return false;
+    geometry.materialCount = count;
+    std::vector<std::int32_t> references;
+    references.reserve(count);
+    for (std::uint32_t i = 0; i < count; ++i)
+        references.push_back(static_cast<std::int32_t>(u32(p + 4U + i * 4U)));
+
+    std::vector<DffMaterial> newMaterials;
+    for (const auto& child : chunk.children) {
+        if (child.type != kMaterial) continue;
+        DffMaterial material;
+        if (!decodeMaterial(child, bytes, material)) return false;
+        newMaterials.push_back(std::move(material));
+    }
+    geometry.materials.reserve(count);
+    std::size_t nextNew = 0;
+    for (const auto reference : references) {
+        if (reference < 0) {
+            if (nextNew >= newMaterials.size()) return false;
+            geometry.materials.push_back(newMaterials[nextNew++]);
+        } else {
+            const auto index = static_cast<std::size_t>(reference);
+            if (index >= geometry.materials.size()) return false;
+            geometry.materials.push_back(geometry.materials[index]);
+        }
+    }
+    return true;
+}
+
 bool decodeGeometry(const RwChunk& chunk, std::span<const std::byte> bytes,
                     DffGeometry& out, std::string* error) {
     const auto* st = firstChild(chunk, kStruct);
@@ -109,6 +173,18 @@ bool decodeGeometry(const RwChunk& chunk, std::span<const std::byte> bytes,
     }
     cursor += static_cast<std::size_t>(prelightBytes + uvBytes);
     out.flags = flags;
+    if (uvSets > 0U) {
+        std::size_t uvCursor = 16U + static_cast<std::size_t>(prelightBytes);
+        for (std::uint32_t v = 0; v < vertexCount; ++v) {
+            const auto* uv = p + uvCursor + static_cast<std::size_t>(v) * 8U;
+            if (!finiteRange(uv, 2U)) {
+                if (error) *error = "DFF texture coordinates contain non-finite values";
+                return false;
+            }
+            out.vertices[v].uv = {f32(uv), f32(uv + 4U)};
+            out.vertices[v].hasUv = true;
+        }
+    }
     out.triangles.reserve(triangleCount);
     for (std::uint32_t i = 0; i < triangleCount; ++i, cursor += 8U) {
         const auto* t = p + cursor;
@@ -170,9 +246,10 @@ bool decodeGeometry(const RwChunk& chunk, std::span<const std::byte> bytes,
     }
     for (const auto& child : chunk.children) {
         if (child.type != kMaterialList) continue;
-        if (const auto* materialStruct = firstChild(child, kStruct);
-            materialStruct && payloadFits(*materialStruct, bytes.size(), 4U))
-            out.materialCount = u32(bytes.data() + materialStruct->payloadOffset);
+        if (!decodeMaterialList(child, bytes, out)) {
+            if (error) *error = "DFF material list is malformed or references unavailable materials";
+            return false;
+        }
     }
     return true;
 }
