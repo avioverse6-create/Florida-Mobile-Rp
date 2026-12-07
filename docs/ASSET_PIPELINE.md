@@ -12,7 +12,9 @@ The native asset layer contains defensive binary readers and early conversion/re
 - GlesTexture uploads decoded RGBA data to GLES3 and generates mipmaps.
 - MaterialResolver matches DFF texture and mask names to decoded TXD entries (case-insensitive, extension-insensitive), returns material tints and dictionary indices, and reports unresolved names.
 - TxdDecoder currently targets a common D3D9 native-texture layout and DXT1/DXT3/DXT5 top-mip decoding. Its platform/header assumptions are not validated against real game fixtures.
-- IDE/IPL parsing, IMG asset-name lookup, placement resolution and spatial visibility selection provide CPU-side world-loading foundations.
+- ArchiveStore owns the byte buffers for registered IMG archives and exposes bounds-checked entry views; AssetCatalog indexes those archives.
+- ModelAssetLoader joins the catalog, DFF/TXD decoders, MaterialResolver and DffMeshBuilder into one worker-thread CPU import operation.
+- IDE/IPL parsing, placement resolution and spatial visibility selection provide CPU-side world-loading foundations.
 
 These components are not yet a complete GTA asset pipeline. The TXD decoder has unverified native-header assumptions; automatic material-name to TXD lookup is not connected; alpha/blend states and additional UV sets are incomplete; COL coverage is preliminary; IFP animation parsing and real game-file validation are outstanding.
 
@@ -26,6 +28,7 @@ These components are not yet a complete GTA asset pipeline. The TXD decoder has 
 6. Parse IFP animation hierarchy and keyframes; validate WMOTR1 skeleton compatibility.
 7. Extend IDE/IPL parsing to all record types and connect it to asset catalog and region streamer.
 8. Upload decoded meshes/textures on the GL thread; render streamed world regions with memory budgets, LOD and asynchronous IO.
+9. Add a background job scheduler and cache keyed by model ID so visible placements share one imported model rather than decoding duplicates.
 
 ## Safety and robustness requirements
 
