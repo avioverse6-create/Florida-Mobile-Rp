@@ -85,6 +85,7 @@ Mat4 placementMatrix(const world::ObjectPlacement& p) {
 
 SceneRenderStats WorldSceneRenderer::render(
     const world::WorldDatabase& database,const world::WorldStreamer& streamer,
+    const world::WorldAssetResolver& assetResolver,
     assets::ModelCache& cpuCache,GlesModelCache& gpuCache,
     const florida::CameraState& camera,const florida::PlayerState& player,
     int viewportWidth,int viewportHeight,std::size_t uploadBudget,
