@@ -73,3 +73,8 @@ Added `dff_mesh_builder.h/.cpp`. It converts decoded DFF atomics/geometries into
 ## OpenGL ES mesh upload and draw layer
 
 Added `gles_mesh.h/.cpp`. The `GlesMesh` resource uploads prepared indexed CPU meshes into GLES 3 vertex/index buffers, creates a small lit shader program, validates index and draw-range bounds, and exposes MVP/tint-based drawing. GPU resources must be explicitly released with `reset()` while the owning GLES context is current; the destructor intentionally does not issue GL calls. The layer is not yet connected to the game frame loop or fed real imported world/player assets. Texture/material rendering, frame-hierarchy evaluation, camera matrices, and live scene submission remain outstanding. No build or workflow was run.
+
+
+## OpenGL ES texture resource layer
+
+Added `gles_texture.h/.cpp`. `GlesTexture` accepts decoded RGBA top-mip data from the TXD decoder, validates dimensions and byte counts against the active device's maximum texture size, uploads RGBA8 data, generates mipmaps, and provides texture-unit binding. GPU objects must be reset while the GLES context is current. This is a standalone upload resource: TXD parsing still has unvalidated platform-specific assumptions, the mesh shader does not yet sample textures, and material-name matching/texture dictionaries are not connected to world draws. No build or CI workflow was run.
