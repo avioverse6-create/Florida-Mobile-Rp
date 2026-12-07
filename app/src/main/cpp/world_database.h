@@ -4,6 +4,8 @@
 #include <cstdint>
 #include <string>
 #include <string_view>
+#include <span>
+#include <cstddef>
 #include <unordered_map>
 #include <vector>
 
@@ -44,6 +46,8 @@ public:
                   WorldParseReport& report);
     bool parseIpl(std::string_view text, std::string_view interior,
                   WorldParseReport& report);
+    bool parseBinaryIpl(std::span<const std::byte> bytes,std::string_view source,
+                        WorldParseReport& report);
 
     const std::unordered_map<std::int32_t, ModelDefinition>& models() const {
         return models_;
