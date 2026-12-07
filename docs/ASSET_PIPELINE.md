@@ -6,9 +6,9 @@ The native asset layer now has two defensive binary readers:
 
 - `ImgArchive` reads GTA IMG directory entries for VER1 and VER2 archives, validates all offsets and sizes against the supplied archive buffer, and exposes bounded byte spans for individual files.
 - `RwChunkReader` walks RenderWare chunk headers, records chunk type/version/payload ranges, recognizes common container chunks, and rejects truncated or out-of-range data.
-- `DffDecoder` decodes the first clump's frame transforms, geometry vertex positions/normals, triangle indices, material counts and atomic references. It applies allocation/count limits and validates index bounds before exposing decoded arrays.
+- `DffDecoder` decodes the first clump's frame transforms, geometry vertex positions/normals, triangle indices, material counts and atomic references. It applies allocation/count limits and validates index bounds before exposing decoded arrays.\n- `TxdDecoder` walks texture dictionaries, reads the common D3D9 native-texture metadata layout, and decodes DXT1/DXT3/DXT5 top mip levels to RGBA. Unsupported platform/raster layouts are retained as metadata with warnings, not guessed.
 
-These are importer foundations, not a complete GTA asset pipeline. DFF decoding currently targets common RenderWare clump/frame/geometry structures; platform-native geometry variants, material texture binding, TXD raster decoding, COL collision meshes, IFP animation clips and GPU resource creation are not implemented yet.
+These are importer foundations, not a complete GTA asset pipeline. DFF decoding currently targets common RenderWare clump/frame/geometry structures; platform-native geometry variants, material-to-texture binding, non-D3D9 TXD raster layouts, COL collision meshes, IFP animation clips and GPU resource creation are not implemented yet.
 
 ## Next importer milestones
 
