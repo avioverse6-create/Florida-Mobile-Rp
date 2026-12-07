@@ -1,11 +1,12 @@
-# Packaged San Andreas data index.
-# Put legally obtained game data under app/src/main/assets/florida/data/
-# and list paths relative to app/src/main/assets using one row per file.
-# Supported rows:
-# img florida/data/models/gta3.img
-# img florida/data/models/txd.img
-# ide florida/data/world/gta3.ide
-# ipl florida/data/world/gta3.ipl
+# Place a legally obtained San Andreas PC data folder under:
+# app/src/main/assets/florida/data/game/
+# The scanner automatically discovers IMG archives, IDE definitions and IPL
+# placements, including binary streamed IPL entries inside IMG archives.
+scan florida/data/game
 #
-# This template intentionally contains no copyrighted game archives or maps.
-# The loader reads only files packaged in the APK; it does not scan external storage.
+# Alternatively, list individual packaged files:
+# img florida/data/game/models/gta3.img
+# ide florida/data/game/data/maps/LA/LAe.ide
+# ipl florida/data/game/data/maps/LA/LAe.ipl
+#
+# No copyrighted game assets are included in this repository.
