@@ -28,6 +28,10 @@ public:
     bool addArchive(std::string archiveName, std::vector<std::byte> bytes,
                     ArchiveStoreReport* report = nullptr,
                     std::string* error = nullptr);
+    bool addArchiveView(std::string archiveName, std::span<const std::byte> bytes,
+                        std::shared_ptr<void> backingOwner,
+                        ArchiveStoreReport* report = nullptr,
+                        std::string* error = nullptr);
     std::span<const std::byte> read(const AssetLocation& location) const;
     std::span<const std::byte> readEntry(const std::string& archiveName,
                                          const std::string& entryName) const;
@@ -37,7 +41,9 @@ public:
 
 private:
     struct StoredArchive {
-        std::vector<std::byte> bytes;
+        std::vector<std::byte> ownedBytes;
+        std::shared_ptr<void> externalOwner;
+        std::span<const std::byte> bytes{};
         ImgArchive index;
     };
     std::unordered_map<std::string, std::unique_ptr<StoredArchive>> archives_;
