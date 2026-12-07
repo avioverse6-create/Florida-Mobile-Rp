@@ -5,7 +5,7 @@
 # img florida/data/models/gta3.img
 # img florida/data/models/txd.img
 # ide florida/data/world/gta3.ide
-# ipl florida/data/world/ gta3.ipl
+# ipl florida/data/world/gta3.ipl
 #
 # This template intentionally contains no copyrighted game archives or maps.
 # The loader reads only files packaged in the APK; it does not scan external storage.
