@@ -13,6 +13,12 @@
 
 namespace florida::assets {
 
+struct ArchiveEntryView {
+    std::string archiveName;
+    std::string entryName;
+    std::span<const std::byte> bytes;
+};
+
 struct ArchiveStoreReport {
     std::size_t archivesOpened = 0;
     std::size_t filesIndexed = 0;
