@@ -12,10 +12,14 @@ std::size_t GlesModelCache::processUploads(assets::ModelCache& cpuCache,
                                            std::size_t uploadBudget) {
     std::size_t uploaded=0;
     const auto completions=cpuCache.takeCompletions();
-    for(const auto& completion:completions) {
-        if(!completion.success||uploaded>=uploadBudget||
-           models_.find(completion.modelKey)!=models_.end())continue;
-        const auto cpuModel=cpuCache.find(completion.modelKey);
+    for(const auto& completion:completions)
+        if(completion.success&&models_.find(completion.modelKey)==models_.end())
+            pendingUploads_.push_back(completion.modelKey);
+    while(uploaded<uploadBudget&&!pendingUploads_.empty()) {
+        const auto modelKey=pendingUploads_.front();
+        pendingUploads_.pop_front();
+        if(models_.find(modelKey)!=models_.end())continue;
+        const auto cpuModel=cpuCache.find(modelKey);
         if(!cpuModel)continue;
         auto gpuModel=std::make_unique<GlesModel>();
         std::string error;
@@ -23,7 +27,7 @@ std::size_t GlesModelCache::processUploads(assets::ModelCache& cpuCache,
             ++uploadFailures_;
             continue;
         }
-        models_.emplace(completion.modelKey,
+        models_.emplace(modelKey,
             Resident{std::move(gpuModel),++useCounter_});
         ++uploaded;
         evictIfNeeded();
@@ -44,6 +48,7 @@ void GlesModelCache::reset() {
     for(auto& item:models_)
         if(item.second.model)item.second.model->reset();
     models_.clear();
+    pendingUploads_.clear();
     useCounter_=0;
 }
 
