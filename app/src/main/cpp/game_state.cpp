@@ -44,6 +44,8 @@ void GameState::addMoney(std::int32_t amount) {
 void GameState::update(float deltaSeconds) {
     const float dt = std::clamp(deltaSeconds, 0.0F, 0.05F);
     const float magnitude=std::clamp(std::sqrt(moveX_*moveX_+moveY_*moveY_),0.0F,1.0F);
+    player_.moveInputX=moveX_;
+    player_.moveInputY=moveY_;
     if(magnitude>0.08F) {
         const float targetHeading=std::atan2(moveX_,moveY_)*180.0F/kPi;
         float headingDelta=std::fmod(targetHeading-player_.heading+540.0F,360.0F)-180.0F;
