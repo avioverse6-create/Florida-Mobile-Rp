@@ -103,6 +103,22 @@ std::span<const std::byte> ArchiveStore::readEntry(
     return {};
 }
 
+
+std::vector<ArchiveEntryView> ArchiveStore::entriesWithExtension(
+    std::string_view extension) const {
+    const auto wanted=normalize(extension);
+    std::vector<ArchiveEntryView> result;
+    for(const auto& [archiveKey,stored]:archives_) {
+        for(const auto& entry:stored->index.entries()) {
+            const auto name=normalize(entry.name);
+            const auto dot=name.find_last_of('.');
+            if(dot==std::string::npos||name.substr(dot)!=wanted)continue;
+            result.push_back({archiveKey,entry.name,stored->index.data(entry)});
+        }
+    }
+    return result;
+}
+
 void ArchiveStore::clear() {
     archives_.clear();
     catalog_=AssetCatalog{};
