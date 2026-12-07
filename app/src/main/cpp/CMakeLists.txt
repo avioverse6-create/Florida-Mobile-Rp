@@ -10,6 +10,7 @@ add_library(florida_native SHARED
     rw_chunk_reader.cpp
     rw_inspector.cpp
     dff_decoder.cpp
+    dff_mesh_builder.cpp
     txd_decoder.cpp
     col_decoder.cpp
     world_database.cpp
