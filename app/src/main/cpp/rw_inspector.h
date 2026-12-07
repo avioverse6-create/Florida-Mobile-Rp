@@ -11,7 +11,7 @@ namespace florida::assets {
 
 struct RwInspection {
     std::uint32_t clumps = 0;
-    std::uint32_t frames = 0;
+    std::uint32_t frameLists = 0;
     std::uint32_t geometries = 0;
     std::uint32_t atomics = 0;
     std::uint32_t materials = 0;
