@@ -54,6 +54,7 @@ private:
     HudState hud_{};
     std::uint32_t actionMask_ = 0U;
     float moneyAnimationElapsed_ = 0.0F;
+    float gameClockAccumulator_ = 0.0F;
 };
 
 } // namespace florida
