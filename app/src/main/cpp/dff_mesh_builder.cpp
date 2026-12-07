@@ -117,6 +117,7 @@ bool DffMeshBuilder::build(
                 const Vec3 c = vertices[baseVertex + triangle.v3].position;
                 const Vec3 faceNormal = cross(sub(b, a), sub(c, a));
                 for (const auto local : {triangle.v1, triangle.v2, triangle.v3}) {
+                    if (geometry.vertices[local].hasNormal) continue;
                     auto& normal = vertices[baseVertex + local].normal;
                     normal = add(normal, faceNormal);
                 }
