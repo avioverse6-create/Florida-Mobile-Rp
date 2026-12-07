@@ -2,6 +2,7 @@
 
 #include "world_database.h"
 
+#include <array>
 #include <cstddef>
 #include <cstdint>
 #include <vector>
@@ -26,6 +27,7 @@ private:
     float regionSize_;
     int radius_;
     std::vector<WorldRegion> regions_;
+    std::vector<std::array<float, 2>> placementPositions_;
     static std::int32_t cell(float value, float size);
 };
 
