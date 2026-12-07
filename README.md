@@ -14,6 +14,8 @@ The repository contains an Android application shell and the first native gamepl
 - Defensive IMG VER1/VER2 archive directory reader with bounds-checked entry access.
 - Owning in-memory archive store that indexes multiple IMG files, retains backing bytes, and serves checked DFF/TXD entry spans.
 - CPU-side model asset loader that reads resolved DFF/TXD entries, decodes geometry and texture dictionaries, resolves material names, and builds indexed render meshes.
+- Thread-safe background model cache with deduplicated requests, bounded worker queue, retryable failures, LRU eviction and completion reporting.
+- Visible-world prefetch bridge that queues each nearby model ID once for background import; world visibility supports placement budgets and rejects invalid coordinates.
 - RenderWare chunk-tree reader with nested-container parsing and malformed-file checks.
 - DFF decoder foundations for frame lists, geometry, UV0, triangle material indices and common material texture metadata.
 - CPU mesh preparation with parent-frame transform composition, inverse-transpose normal handling, generated normals and per-material index ranges.
