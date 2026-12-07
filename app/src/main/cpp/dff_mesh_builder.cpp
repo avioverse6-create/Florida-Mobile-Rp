@@ -90,6 +90,7 @@ bool DffMeshBuilder::build(
         for (const auto& source : geometry.vertices) {
             MeshVertex vertex;
             vertex.position = transformPoint(frame, source.position);
+            vertex.uv = source.uv;
             if (source.hasNormal) {
                 vertex.normal = transformNormal(frame, source.normal);
             } else {
