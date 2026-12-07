@@ -1,5 +1,6 @@
 #include "model_asset_loader.h"
 
+#include <algorithm>
 #include <utility>
 
 namespace florida::assets {
@@ -46,6 +47,8 @@ bool ModelAssetLoader::load(const ModelAssetPair& files,const ArchiveStore& arch
             output={};report={};
             return false;
         }
+        const auto expected=std::max<std::size_t>(geometry.materialCount,geometry.materials.size());
+        resolved.resize(expected);
         output.materials.insert(output.materials.end(),resolved.begin(),resolved.end());
         output.materialReport.materialCount+=materialReport.materialCount;
         output.materialReport.textureMatches+=materialReport.textureMatches;
