@@ -7,7 +7,7 @@ namespace florida {
 namespace {
 constexpr unsigned kActionCount=static_cast<unsigned>(Action::None);
 constexpr float kStickCenterX=0.17F;
-constexpr float kStickCenterY=0.78F;
+constexpr float kStickCenterY=0.74F;
 constexpr float kStickRadius=0.14F;
 constexpr float kButtonRadius=0.075F;
 }
