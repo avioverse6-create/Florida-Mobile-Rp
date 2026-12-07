@@ -26,6 +26,11 @@ android {
         }
     }
 
+    androidResources {
+        // Keep large IMG archives uncompressed so native code can mmap them.
+        noCompress += listOf("img", "ide", "ipl")
+    }
+
     externalNativeBuild {
         cmake {
             path = file("src/main/cpp/CMakeLists.txt")
