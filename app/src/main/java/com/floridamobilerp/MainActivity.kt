@@ -40,6 +40,12 @@ class MainActivity : Activity() {
         if (::gameView.isInitialized) gameView.onResume()
     }
 
+    override fun onDestroy() {
+        if (::gameView.isInitialized) gameView.onPause()
+        nativeShutdown()
+        super.onDestroy()
+    }
+
     override fun dispatchTouchEvent(event: MotionEvent): Boolean {
         if (::gameView.isInitialized && event.pointerCount > 0) {
             val action = event.actionMasked
@@ -63,6 +69,7 @@ class MainActivity : Activity() {
     }
 
     private external fun nativeTouch(x: Float, y: Float, action: Int, pointerId: Int)
+    private external fun nativeShutdown()
 
     companion object {
         init {
