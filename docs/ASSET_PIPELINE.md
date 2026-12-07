@@ -6,18 +6,20 @@ The native asset layer now has two defensive binary readers:
 
 - `ImgArchive` reads GTA IMG directory entries for VER1 and VER2 archives, validates all offsets and sizes against the supplied archive buffer, and exposes bounded byte spans for individual files.
 - `RwChunkReader` walks RenderWare chunk headers, records chunk type/version/payload ranges, recognizes common container chunks, and rejects truncated or out-of-range data.
+- `DffDecoder` decodes the first clump's frame transforms, geometry vertex positions/normals, triangle indices, material counts and atomic references. It applies allocation/count limits and validates index bounds before exposing decoded arrays.
 
-These are low-level parsing foundations only. They do not yet decode DFF geometry, TXD texture dictionaries, COL collision meshes, IFP animation clips, IDE definitions or IPL placements, and they do not create GPU resources.
+These are importer foundations, not a complete GTA asset pipeline. DFF decoding currently targets common RenderWare clump/frame/geometry structures; platform-native geometry variants, material texture binding, TXD raster decoding, COL collision meshes, IFP animation clips and GPU resource creation are not implemented yet.
 
 ## Next importer milestones
 
 1. Add binary fixtures and parser tests for valid and malformed IMG archives.
-2. Parse DFF clumps: frame hierarchy, geometry, material lists, atomics and extensions.
+1. Add binary fixtures and parser tests for valid and malformed IMG and DFF assets.
+2. Add RenderWare material/texture binding and support additional DFF platform variants.
 3. Parse TXD dictionaries and convert supported raster formats to GPU upload data.
 4. Parse COL collision data and expose broad-phase bounds.
 5. Parse IFP animation hierarchy and keyframes; validate WMOTR1 skeleton compatibility.
-6. Parse IDE/IPL world definitions and placements.
-7. Build an indexed asset catalog and asynchronous region streamer with memory budgets and LOD selection.
+6. Extend IDE/IPL parsing to all record types and connect it to the asset catalog and region streamer.
+7. Upload decoded meshes on the GL thread and render streamed world regions with memory budgets and LOD selection.
 
 ## Safety and robustness requirements
 
