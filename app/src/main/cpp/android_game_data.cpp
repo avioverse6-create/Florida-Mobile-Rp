@@ -4,6 +4,7 @@
 
 #include <algorithm>
 #include <cstdint>
+#include <cstring>
 #include <limits>
 #include <sstream>
 #include <span>
@@ -195,6 +196,12 @@ bool AndroidGameData::load(AAssetManager* manager,GameDataLoadReport& report,
         }
         if(database_.parseIpl(asText(bytes),{},parseReport))
             ++report.iplFilesParsed;
+    }
+
+    // Streaming map chunks are binary IPLs stored inside IMG archives.
+    for(const auto& entry:archives_.entriesWithExtension(".ipl")) {
+        if(entry.bytes.size()>=4U&&std::memcmp(entry.bytes.data(),"bnry",4U)==0)
+            database_.parseBinaryIpl(entry.bytes,entry.archiveName+":"+entry.entryName,parseReport);
     }
     report.modelDefinitions=parseReport.definitions;
     report.placements=parseReport.placements;
