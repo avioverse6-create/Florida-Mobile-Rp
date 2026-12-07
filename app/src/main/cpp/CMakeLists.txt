@@ -6,6 +6,8 @@ add_library(florida_native SHARED
     game_state.cpp
     touch_controller.cpp
     hud_layout.cpp
+    img_archive.cpp
+    rw_chunk_reader.cpp
 )
 
 target_compile_features(florida_native PRIVATE cxx_std_20)
