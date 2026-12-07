@@ -35,6 +35,7 @@ struct HudState {
     std::int32_t displayedMoney = 0;
     float moneyAnimation = 0.0F;
     std::uint32_t gameMinutes = 8U * 60U;
+    std::uint8_t wantedLevel = 0U;
     bool showRadar = true;
 };
 
