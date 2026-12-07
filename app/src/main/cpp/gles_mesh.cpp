@@ -38,7 +38,8 @@ uniform vec3 uTint; uniform sampler2D uTexture; uniform int uUseTexture;
 out vec4 outColor;
 void main(){
  vec4 texel=(uUseTexture!=0)?texture(uTexture,vUv):vec4(1.0);
- outColor=vec4(uTint*texel.rgb*vLight,texel.a);
+ if(texel.a<0.45) discard;
+ outColor=vec4(uTint*texel.rgb*vLight,1.0);
 })";
     const GLuint vs=compileShader(GL_VERTEX_SHADER,vsSource,error); if(!vs)return 0;
     const GLuint fs=compileShader(GL_FRAGMENT_SHADER,fsSource,error);
