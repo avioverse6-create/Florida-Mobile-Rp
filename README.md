@@ -58,3 +58,8 @@ An initial TXD decoder (`txd_decoder.h/.cpp`) now traverses RenderWare texture d
 ## World streaming update
 
 The CPU-side spatial streamer caches placement coordinates, supports radial visibility culling, sorts visible placements nearest-first, and accepts an optional per-frame candidate budget. This is groundwork for mobile-friendly streaming, not GPU rendering: asset loading, per-model draw-distance/LOD selection, asynchronous IO and actual world rendering remain pending.
+
+
+## World-to-asset resolution layer
+
+Added `world_asset_resolver.h/.cpp` to connect parsed IPL placements with IDE model definitions and the IMG-backed asset catalog. It creates a per-placement asset plan, reports missing model definitions and missing DFF/TXD pairs, and can return asset plans for the currently visible placement indices supplied by the spatial streamer. This is a CPU-side integration layer only; archive IO, decoded mesh/texture upload, materials, and draw calls are not connected to the Android frame loop yet. No real San Andreas asset set has been imported or validated.
