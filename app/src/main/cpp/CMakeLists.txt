@@ -3,6 +3,7 @@ project(florida_native LANGUAGES CXX)
 
 add_library(florida_native SHARED
     native-lib.cpp
+    android_game_data.cpp
     game_state.cpp
     touch_controller.cpp
     hud_layout.cpp
